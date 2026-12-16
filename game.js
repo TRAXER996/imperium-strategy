@@ -85,6 +85,7 @@
     const levelNode=document.querySelector(".territory-footer > div:first-child strong");if(levelNode)levelNode.innerHTML=nationLevel+" <span>/ 20</span>";
     $("xpText").textContent=fmt(levelXp)+" / 500 XP";$("xpBar").style.width=(levelXp/5)+"%";
     renderBuildings();
+    if($("provinceBuildings"))$("provinceBuildings").textContent=Object.values(provinceBuildings(selectedRegion)).reduce((a,b)=>a+b,0)+" уровней зданий";
     const hasLab=totalBuildingLevel("lab")>0;
     $("researchButton").disabled=state.research.production||state.science<100||!hasLab;
     $("researchButton").textContent=state.research.production?"Исследование завершено":(!hasLab?"Нужен научный центр":"Изучить · 100 науки");
