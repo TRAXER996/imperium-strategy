@@ -159,6 +159,10 @@
     render();toast(level===0?"Предприятие построено. Производство запущено!":"Уровень здания повышен!");
   }
   $("quickBuildButton")?.addEventListener("click",()=>{const key=$("quickBuilding")?.value;if(key)build(key);});
+  document.querySelectorAll("[data-settlement-build]").forEach(node=>node.addEventListener("click",()=>{
+    const key=node.dataset.settlementBuild;
+    if(key)build(key);
+  }));
   $("buildingGrid").addEventListener("click",event=>{
     const button=event.target.closest("[data-building]");
     if(button&&!button.disabled)build(button.dataset.building);
@@ -442,8 +446,8 @@
   tabLinks.forEach(link=>link.addEventListener("click",event=>{
     event.preventDefault();activateTab(link.dataset.tabTarget);
   }));
-  const requestedTab=location.hash.startsWith("#tab-")?location.hash.slice(5):"map";
-  activateTab(tabPages.some(p=>p.dataset.tabPage===requestedTab)?requestedTab:"map");
+  const requestedTab=location.hash.startsWith("#tab-")?location.hash.slice(5):"settlement";
+  activateTab(tabPages.some(p=>p.dataset.tabPage===requestedTab)?requestedTab:"settlement");
 
   selectRegion("capital");
 
