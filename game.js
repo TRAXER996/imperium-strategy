@@ -405,9 +405,45 @@
     const labels={political:"Политическая карта: границы и контроль территорий.",resources:"Ресурсная карта: месторождения и специализация провинций.",economy:"Экономическая карта: города, дороги и инфраструктура.",military:"Военная карта: гарнизоны и стратегические направления.",terrain:"Физическая карта: горные цепи, леса, реки, озёра и рельеф."};
     $("mapActionNote").textContent=labels[activeLayer];
   }));
+  let armyDragOrder=null;
+  mapSvg.addEventListener("pointerdown",event=>{
+    const marker=event.target.closest?.(".army-map-marker");
+    if(!marker)return;
+    const source=marker.dataset.region;
+    if(!source||(state.army.garrisons[source]||0)<1)return;
+    event.preventDefault();armyDragOrder={source};
+  });
+  document.addEventListener("pointerup",event=>{
+    if(!armyDragOrder)return;
+    const source=armyDragOrder.source;armyDragOrder=null;
+    const targetNode=document.elementFromPoint(event.clientX,event.clientY)?.closest?.("[data-region]");
+    const target=targetNode?.dataset.region;
+    if(!target||target===source||!state.territories[target]){toast("Перетащите отряд на другую подконтрольную провинцию.");return;}
+    const sourceSelect=$("armyMoveSource");if(sourceSelect)sourceSelect.value=source;
+    selectRegion(target);
+    const count=$("armyMoveCount");if(count)count.value=state.army.garrisons[source]||1;
+    renderArmy();startArmyMovement();
+  });
   selectRegion("capital");
 
   applyElapsed();render();
   setInterval(()=>{applyElapsed();render();},10000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){applyElapsed();render();}});
+})();
+;(() => {
+ const canvas=document.getElementById("battleCanvas");if(!canvas)return;
+ const ctx=canvas.getContext("2d"),$=id=>document.getElementById(id),ys=[105,210,315],names=["A","B","C"],center=450;
+ let active=false,ended=false,seconds=180,player=0,bot=0,cp=6,units=[],towers=[],lastBot=0,lastCP=0,lastTick=0,lane=1,raf=0;
+ function reset(){active=false;ended=false;seconds=180;player=0;bot=0;cp=6;units=[];towers=ys.map((y,i)=>({lane:i,owner:0,progress:0}));lastBot=0;lastCP=0;lastTick=performance.now();hud();draw();$("battleMessage").textContent="Полигон готов. Нажмите «Начать бой», затем отправляйте отряды к башням.";$("battleStart").textContent="Начать бой";}
+ function hud(){$("battlePlayerScore").textContent=Math.floor(player);$("battleBotScore").textContent=Math.floor(bot);$("battleClock").textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(Math.floor(seconds%60)).padStart(2,"0");$("battleCommandPoints").textContent=cp;$("battleInfantry").disabled=!active||ended||cp<1;$("battleArmor").disabled=!active||ended||cp<3;$("battleTowerStatus").innerHTML=towers.map(t=>"<span>Башня "+names[t.lane]+" · "+(t.owner===1?"ВАША":t.owner===-1?"БОТ":"нейтральная")+"</span>").join("");}
+ function spawn(side,l,type){let tank=type==="armor";units.push({side,lane:l,x:side===1?82:818,hp:tank?190:100,max:tank?190:100,speed:tank?1.15:1.55,damage:tank?17:10,type,shot:0});}
+ function deploy(type){let cost=type==="armor"?3:1;if(!active||ended||cp<cost)return;cp-=cost;spawn(1,lane,type);$("battleMessage").textContent=(type==="armor"?"Бронетехника":"Пехота")+" выдвигается к башне "+names[lane]+".";hud();}
+ function think(now){if(now-lastBot<4800)return;lastBot=now;let target=towers.slice().sort((a,b)=>units.filter(u=>u.side===1&&u.lane===a.lane).length-units.filter(u=>u.side===1&&u.lane===b.lane).length)[0].lane;spawn(-1,target,Math.random()<.2?"armor":"infantry");}
+ function draw(){ctx.clearRect(0,0,900,420);let grad=ctx.createLinearGradient(0,0,900,420);grad.addColorStop(0,"#172c3a");grad.addColorStop(1,"#273c34");ctx.fillStyle=grad;ctx.fillRect(0,0,900,420);ys.forEach((y,i)=>{ctx.fillStyle=i%2?"#ffffff08":"#00000012";ctx.fillRect(25,y-38,850,76);ctx.strokeStyle="#c7d1b533";ctx.setLineDash([8,9]);ctx.beginPath();ctx.moveTo(25,y);ctx.lineTo(875,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#b8c5b7";ctx.font="12px Inter";ctx.fillText("СЕКТОР "+names[i],35,y-24);let t=towers[i];ctx.fillStyle=t.owner===1?"#3bbf91":t.owner===-1?"#dc6658":"#d4b96c";ctx.beginPath();ctx.arc(center,y,24,0,Math.PI*2);ctx.fill();ctx.fillStyle="#10202b";ctx.fillRect(center-5,y-20,10,40);ctx.fillStyle="#eaf1e9";ctx.font="bold 13px Inter";ctx.textAlign="center";ctx.fillText(names[i],center,y+5);ctx.textAlign="left";ctx.fillStyle="#0a1520";ctx.fillRect(center-45,y+30,90,5);ctx.fillStyle=t.progress>=0?"#4fd0a2":"#e36e60";ctx.fillRect(center-45,y+30,90*Math.abs(t.progress)/100);});units.forEach(u=>{ctx.fillStyle=u.side===1?"#63c9a5":"#e46d60";ctx.beginPath();ctx.arc(u.x,ys[u.lane],u.type==="armor"?13:9,0,Math.PI*2);ctx.fill();if(u.type==="armor"){ctx.strokeStyle="#f2d18a";ctx.lineWidth=3;ctx.stroke();}ctx.fillStyle="#09131d";ctx.fillRect(u.x-13,ys[u.lane]-21,26,4);ctx.fillStyle=u.side===1?"#76e0b6":"#ff8b7d";ctx.fillRect(u.x-13,ys[u.lane]-21,26*Math.max(0,u.hp/u.max));});ctx.fillStyle="#d8e2d7";ctx.font="11px Inter";ctx.fillText("ВАШ ШТАБ",55,385);ctx.fillText("ШТАБ БОТА",790,385);}
+ function step(now){if(!active||ended)return;let dt=Math.min(2,(now-lastTick)/1000||.5);lastTick=now;seconds=Math.max(0,seconds-dt);if(now-lastCP>2800&&cp<6){cp++;lastCP=now;}think(now);units.forEach(u=>{let enemies=units.filter(v=>v.side!==u.side&&v.lane===u.lane&&Math.abs(v.x-u.x)<(u.type==="armor"?64:44));if(enemies.length){if(now-u.shot>650){enemies.sort((a,b)=>Math.abs(a.x-u.x)-Math.abs(b.x-u.x))[0].hp-=u.damage;u.shot=now;}}else if(Math.abs(u.x-center)>26)u.x+=(u.side===1?1:-1)*u.speed*dt*30;});units=units.filter(u=>u.hp>0);towers.forEach(t=>{let p=units.filter(u=>u.side===1&&u.lane===t.lane&&Math.abs(u.x-center)<58).length,b=units.filter(u=>u.side===-1&&u.lane===t.lane&&Math.abs(u.x-center)<58).length;if(p!==b){let d=p>b?1:-1;t.progress=Math.max(-100,Math.min(100,t.progress+d*dt*13));if(t.progress>=100)t.owner=1;if(t.progress<=-100)t.owner=-1;}});towers.forEach(t=>{if(t.owner===1)player+=dt*1.1;if(t.owner===-1)bot+=dt*1.1;});if(player>=100||bot>=100||seconds<=0){ended=true;active=false;$("battleMessage").textContent=player===bot?"Ничья. Контроль разделён.":player>bot?"ПОБЕДА! Вы удержали больше контрольных точек.":"ПОРАЖЕНИЕ. Бот перехватил инициативу.";$("battleStart").textContent="Сыграть ещё раз";}hud();draw();if(active)raf=requestAnimationFrame(step);}
+ $("battleStart").addEventListener("click",()=>{cancelAnimationFrame(raf);reset();active=true;lastTick=performance.now();$("battleMessage").textContent="Бой начался. Захватывайте башни и не отдавайте боту центр!";$("battleStart").textContent="Бой идёт…";hud();raf=requestAnimationFrame(step);});
+ $("battleInfantry").addEventListener("click",()=>deploy("infantry"));$("battleArmor").addEventListener("click",()=>deploy("armor"));
+ document.querySelectorAll("[data-battle-lane]").forEach(b=>b.addEventListener("click",()=>{lane=Number(b.dataset.battleLane);$("battleMessage").textContent="Выбрана башня "+names[lane]+". Отправляйте туда отряд." ;document.querySelectorAll("[data-battle-lane]").forEach(x=>x.classList.toggle("selected",x===b));}));
+ canvas.addEventListener("pointerdown",e=>{let r=canvas.getBoundingClientRect(),y=(e.clientY-r.top)*420/r.height;lane=ys.reduce((best,v,i)=>Math.abs(v-y)<Math.abs(ys[best]-y)?i:best,0);$("battleMessage").textContent="Выбрана башня "+names[lane]+". Отправляйте туда отряд.";});
+ reset();
 })();
