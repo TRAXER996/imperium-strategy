@@ -388,7 +388,7 @@
   const mapSvg=document.querySelector(".map-svg");
   function setMapZoom(value){
     mapZoom=Math.max(.55,Math.min(2,Number(value)||1));
-    mapSvg.style.width=(1160*mapZoom)+"px";mapSvg.style.minWidth=(1160*mapZoom)+"px";mapSvg.style.height=(720*mapZoom)+"px";
+    mapSvg.style.width=(100*mapZoom)+"%";mapSvg.style.minWidth=(100*mapZoom)+"%";mapSvg.style.height="auto";mapSvg.style.aspectRatio="1160 / 720";
     $("mapScale").textContent="100 ПРОВИНЦИЙ · "+Math.round(mapZoom*100)+"%";
     const slider=$("mapZoomSlider");if(slider)slider.value=Math.round(mapZoom*100);
   }
