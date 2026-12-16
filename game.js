@@ -244,7 +244,12 @@
   });
   $("regionPrimaryAction").addEventListener("click",()=>{
     const key=selectedRegion;
-    if(state.territories[key]){ $("mapActionNote").textContent="Управление регионом: стройка, налоги и инфраструктура будут доступны в следующем модуле.";toast("Открыто управление регионом.");return; }
+    if(state.territories[key]){
+      $("mapActionNote").textContent="Вы управляете провинцией. Ниже доступны местные предприятия и военный набор.";
+      const panel=document.querySelector(".buildings-panel");
+      if(panel){panel.scrollIntoView({behavior:"smooth",block:"start"});panel.classList.add("map-focus");setTimeout(()=>panel.classList.remove("map-focus"),1800);}
+      toast("Открыто управление провинцией.");return;
+    }
     if(!state.surveyed[key]){toast("Сначала проведите разведку.");return;}
     const cost=regionCosts[key];
     if(state.credits<cost.credits||state.metal<cost.metal){toast("Недостаточно ресурсов для присоединения региона.");return;}
