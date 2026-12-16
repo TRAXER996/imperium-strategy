@@ -134,7 +134,7 @@
     const nationLevel=Math.min(20,1+Math.floor(state.xp/500));const levelXp=state.xp%500;
     const levelNode=document.querySelector(".territory-footer > div:first-child strong");if(levelNode)levelNode.innerHTML=nationLevel+" <span>/ 20</span>";
     $("xpText").textContent=fmt(levelXp)+" / 500 XP";$("xpBar").style.width=(levelXp/5)+"%";
-    renderBuildings();renderArmy();
+    renderBuildings();renderArmy();renderProvinceManagement();
     if($("provinceBuildings"))$("provinceBuildings").textContent=Object.values(provinceBuildings(selectedRegion)).reduce((a,b)=>a+b,0)+" уровней зданий";
     const hasLab=totalBuildingLevel("lab")>0;
     $("researchButton").disabled=state.research.production||state.science<100||!hasLab;
@@ -300,6 +300,23 @@
   });
   let selectedRegion="capital";
   const regionCosts={north:{credits:1800,metal:250},east:{credits:2400,metal:320},south:{credits:1500,metal:220},west:{credits:2100,metal:300}};
+  const provinceUpgradeCatalog={road:{name:"Дороги",credits:500,metal:60,max:5},urban:{name:"Городской центр",credits:750,metal:40,max:5},fort:{name:"Оборона",credits:650,metal:100,max:5}};
+  function provinceUpgradeCost(type,key=selectedRegion){const d=provinceUpgradeCatalog[type],level=state.provinces[key]?.development?.[type]||0,factor=Math.pow(1.7,level);return {credits:Math.floor(d.credits*factor),metal:Math.floor(d.metal*factor)};}
+  function renderProvinceManagement(){
+    const p=state.provinces[selectedRegion]||{},dev=p.development||{},owned=!!state.territories[selectedRegion];
+    if($("provinceDevSummary"))$("provinceDevSummary").textContent="Дороги "+(dev.road||0)+" · Город "+(dev.urban||0)+" · Оборона "+(dev.fort||0);
+    Object.entries(provinceUpgradeCatalog).forEach(([type,d])=>{const btn=document.querySelector('[data-province-upgrade="'+type+'"]'),cost=provinceUpgradeCost(type);if(!btn)return;const level=dev[type]||0,small=btn.querySelector("small");if(small)small.textContent=level>=d.max?"МАКС. УРОВЕНЬ":"Ур. "+level+" · "+fmt(cost.credits)+" ₡ / "+fmt(cost.metal)+" ◆";btn.disabled=!owned||level>=d.max||state.credits<cost.credits||state.metal<cost.metal;});
+    if($("provinceDevNote"))$("provinceDevNote").textContent=owned?"Дороги ускоряют марши, город повышает налоги и рост населения, оборона готовит регион к будущим войнам.":"Сначала получите контроль над провинцией.";
+    document.querySelectorAll(".province-point").forEach(point=>{point.classList.toggle("owned",!!state.territories[point.dataset.region]);point.classList.toggle("selected",point.dataset.region===selectedRegion);});
+  }
+  function upgradeProvince(type){
+    const d=provinceUpgradeCatalog[type],p=state.provinces[selectedRegion];if(!d||!p||!state.territories[selectedRegion]){toast("Улучшать можно только свою провинцию.");return;}
+    const level=p.development?.[type]||0;if(level>=d.max){toast("Достигнут максимальный уровень.");return;}
+    const cost=provinceUpgradeCost(type);if(state.credits<cost.credits||state.metal<cost.metal){toast("Не хватает кредитов или металла.");return;}
+    state.credits-=cost.credits;state.metal-=cost.metal;p.development[type]=level+1;if(type==="road")p.infrastructure=(p.infrastructure||1)+1;state.xp+=35+level*10;
+    addLog("Улучшена провинция: "+d.name,regionInfo[selectedRegion].name+" · уровень "+(level+1)+".");render();selectRegion(selectedRegion);toast(d.name+" улучшены.");
+  }
+  document.querySelector(".province-dev-grid")?.addEventListener("click",event=>{const b=event.target.closest("[data-province-upgrade]");if(b&&!b.disabled)upgradeProvince(b.dataset.provinceUpgrade);});
   function selectRegion(key){
     const info=regionInfo[key];if(!info)return;
     selectedRegion=key;
@@ -316,7 +333,7 @@
     $("regionSecondaryAction").textContent=surveyed?"Разведка завершена":"Провести разведку";
     $("regionSecondaryAction").disabled=owned||surveyed;
     $("mapActionNote").textContent=owned?"Регион под вашим контролем. Стройте предприятия именно здесь.":surveyed?"Регион изучен. Можно оплатить присоединение.":"Разведка откроет сведения и позволит претендовать на регион.";
-    renderBuildings();renderArmy();
+    renderBuildings();renderArmy();renderProvinceManagement();
   }
   $("regionSecondaryAction").addEventListener("click",()=>{
     const key=selectedRegion;if(state.territories[key]||state.surveyed[key])return;
