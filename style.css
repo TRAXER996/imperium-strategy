@@ -9,3 +9,5 @@
 
 /* Clickable strategy map controls */
 .map-poi{cursor:pointer;outline:none}.map-poi:hover circle,.map-poi:focus circle{stroke:#fff1b6;stroke-width:4;filter:drop-shadow(0 0 7px #f4d58c)}.map-poi text{pointer-events:none}.map-regions path.owned{fill:#827849!important;stroke:#e6c77e!important;stroke-width:3}.region-actions{display:grid;gap:7px;margin-top:13px}.map-action{width:100%;border:1px solid #516174;background:#1a2938;color:#c5d3df;border-radius:7px;padding:10px 8px;font:700 9px Inter;cursor:pointer}.map-action.primary{border-color:#b9944e;background:#b9944e1b;color:#f0cd83}.map-action:disabled{opacity:.35;cursor:not-allowed}.map-action-note{font-size:9px;line-height:1.5;color:#8294a8;margin-top:8px;min-height:28px}
+
+.map-focus{outline:2px solid #dcb45d;outline-offset:3px;transition:outline .2s}
