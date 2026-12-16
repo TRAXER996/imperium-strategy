@@ -158,6 +158,7 @@
     addLog(action+b.name,"Провинция: "+regionInfo[selectedRegion].name+". Уровень "+(level+1)+".");
     render();toast(level===0?"Предприятие построено. Производство запущено!":"Уровень здания повышен!");
   }
+  $("quickBuildButton")?.addEventListener("click",()=>{const key=$("quickBuilding")?.value;if(key)build(key);});
   $("buildingGrid").addEventListener("click",event=>{
     const button=event.target.closest("[data-building]");
     if(button&&!button.disabled)build(button.dataset.building);
@@ -232,6 +233,8 @@
     state.log=state.log.slice(0,6);save();
   }
   $("armyMoveButton")?.addEventListener("click",startArmyMovement);
+  $("armySourceHere")?.addEventListener("click",()=>{if(!state.territories[selectedRegion]||(state.army.garrisons[selectedRegion]||0)<1){toast("В этой провинции нет своего гарнизона.");return;}$("armyMoveSource").value=selectedRegion;renderArmy();toast("Источник войск выбран: "+regionInfo[selectedRegion].name);});
+  $("armyMoveSource")?.addEventListener("change",renderArmy);
 
   $("researchButton").addEventListener("click",()=>{
     if(state.research.production||state.science<100||totalBuildingLevel("lab")<1){toast(totalBuildingLevel("lab")<1?"Для исследований нужен научный центр.":"Недостаточно науки.");return;}
