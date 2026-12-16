@@ -101,3 +101,13 @@
 .world-map[data-layer="political"] .map-regions path{fill-opacity:.70}
 .map-toolbar{z-index:3}.map-scale{z-index:2}
 @media(max-width:560px){.map-svg{min-width:1060px}.world-map{height:460px;min-height:460px}.map-toolbar{max-width:calc(100% - 16px)}.map-layer-controls{gap:3px}.map-layer-controls button{font-size:7px;padding:0 6px}}
+
+/* Raw materials and extraction industries */
+.resource-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.resource-card{position:relative;overflow:hidden}
+.resource-card:after{content:"";position:absolute;inset:auto -12px -28px auto;width:70px;height:70px;border-radius:50%;background:radial-gradient(circle,#ffffff0b,transparent 70%);pointer-events:none}
+.building-visual.mine{background:linear-gradient(145deg,#5a5d58,#242e35);color:#c3b58c}
+.building-visual.oil{background:linear-gradient(145deg,#4c555b,#17232b);color:#e1b76d}
+.building-visual.sawmill{background:linear-gradient(145deg,#536c4d,#1b3429);color:#b4d08b}
+@media(max-width:850px){.resource-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
