@@ -119,3 +119,48 @@
 .map-city .port-poi path{filter:drop-shadow(0 2px 3px #10242a)}
 .map-city .industrial-poi path{filter:drop-shadow(0 2px 3px #101a18)}
 .map-city .mine-poi path{filter:drop-shadow(0 2px 3px #101a18)}
+
+/* IMPERIUM 100-province atlas: restrained command interface */
+.world-map-layout{grid-template-columns:minmax(0,1fr) 250px;gap:12px}
+.world-map{height:620px;min-height:620px;overflow:auto;overscroll-behavior:contain;touch-action:manipulation;scrollbar-width:thin;background:#102633;border:1px solid #344d50;border-radius:12px}
+.map-svg{width:1160px;min-width:1160px;height:720px;min-height:0;filter:none;display:block;touch-action:manipulation}
+.map-toolbar{position:sticky;top:7px;left:7px;width:calc(100% - 14px);max-width:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#0d1b25ed;border:1px solid #ffffff17;border-radius:9px;padding:8px 10px;margin:7px;backdrop-filter:blur(12px)}
+.map-toolbar>span{font-size:9px;letter-spacing:1.1px;color:#c5d2ce}
+.map-layer-controls button{height:28px;border-radius:6px;border-color:#53656a;background:#192c35;color:#b9c9c7;font-size:9px}
+.map-layer-controls button.active{background:#d0b779;color:#18221f;border-color:#e4cf9c}
+.map-regions polygon{cursor:pointer;stroke:#c4cbb0;stroke-opacity:.56;stroke-width:1.35;transition:fill .16s,stroke .16s,filter .16s;touch-action:manipulation}
+.map-regions polygon:hover{fill:#b5aa79;fill-opacity:.88;stroke:#fff1c8;stroke-width:2.4;filter:brightness(1.15)}
+.map-regions polygon.selected{fill:#c4a765!important;fill-opacity:.92;stroke:#fff0b0;stroke-width:3;filter:drop-shadow(0 0 5px #e6c77e)}
+.map-regions polygon.owned{fill:#8c895b!important;fill-opacity:.88;stroke:#e6d49b;stroke-width:2}
+.map-labels .sector-number{font:700 9px Inter,sans-serif;letter-spacing:.4px;text-anchor:middle;fill:#f1f0d7;stroke:#26372e;stroke-width:2.2px;paint-order:stroke;pointer-events:none;opacity:.86}
+#armyRoutes{pointer-events:none}
+.army-route-line{fill:none;stroke:#f2d17e;stroke-width:4;stroke-dasharray:8 7;stroke-linecap:round;opacity:.9;filter:drop-shadow(0 1px 3px #111)}
+.army-route-destination{fill:#f4d17c;stroke:#fff4c9;stroke-width:2}
+.map-scale{position:sticky;bottom:8px;left:8px;background:#0d1b25e8;color:#d4dfd4;border:1px solid #ffffff19}
+.map-inspector{background:#101d28;border-color:#2b3d49;border-radius:11px}
+.map-inspector h3{font-size:16px;letter-spacing:-.3px}
+.map-inspector p{font-size:11px;line-height:1.6}
+.region-data{gap:12px}
+.region-data small{font-size:8px;letter-spacing:1.15px}
+.region-data b{font-size:11px}
+.map-action{font-size:10px;padding:11px;border-radius:8px}
+.army-move-box{display:grid;gap:7px;margin-top:12px;padding:11px;background:#0b1720;border:1px solid #31434b;border-radius:9px}
+.army-move-box label{font-size:8px;letter-spacing:1px;color:#9eb0aa;font-weight:800}
+.army-move-box select,.army-move-box input{width:100%;min-height:37px;padding:8px;border:1px solid #41555b;border-radius:7px;background:#172832;color:#e3e9dc;font:500 10px Inter}
+.army-move-box small{font-size:9px;line-height:1.5;color:#8da19b}
+.army-move-box button:disabled{opacity:.35}
+.map-action-note{min-height:35px;font-size:9px}
+button,a,[role="button"]{touch-action:manipulation}
+.panel{border-color:#253744;box-shadow:0 8px 26px #00000018}
+.resource-card,.economy-stat,.army-unit{box-shadow:none}
+@media(max-width:850px){.world-map-layout{grid-template-columns:1fr}.world-map{height:510px;min-height:510px}.map-inspector{display:block}.region-data{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){
+ .world-map{height:465px;min-height:465px;border-radius:9px}
+ .map-svg{width:1160px;min-width:1160px;height:720px}
+ .map-toolbar{position:sticky;flex-direction:column;align-items:flex-start;gap:6px}
+ .map-toolbar>span{font-size:8px}
+ .map-layer-controls{justify-content:flex-start;gap:4px}
+ .map-layer-controls button{height:26px;font-size:8px;padding:0 7px}
+ .map-inspector{padding:13px}
+ .army-move-box{padding:10px}
+}
