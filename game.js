@@ -382,13 +382,15 @@
   let mapZoom=1;
   const mapSvg=document.querySelector(".map-svg");
   function setMapZoom(value){
-    mapZoom=Math.max(.75,Math.min(1.6,value));
-    mapSvg.style.width=(100*mapZoom)+"%";
-    mapSvg.style.minWidth=(1160*mapZoom)+"px";
-    $("mapScale").textContent="100 ПРОВИНЦИЙ · МАСШТАБ "+Math.round(mapZoom*100)+"%";
+    mapZoom=Math.max(.55,Math.min(2,Number(value)||1));
+    mapSvg.style.width=(1160*mapZoom)+"px";mapSvg.style.minWidth=(1160*mapZoom)+"px";mapSvg.style.height=(720*mapZoom)+"px";
+    $("mapScale").textContent="100 ПРОВИНЦИЙ · "+Math.round(mapZoom*100)+"%";
+    const slider=$("mapZoomSlider");if(slider)slider.value=Math.round(mapZoom*100);
   }
   $("mapPlus").addEventListener("click",()=>setMapZoom(mapZoom+.1));
   $("mapMinus").addEventListener("click",()=>setMapZoom(mapZoom-.1));
+  $("mapReset")?.addEventListener("click",()=>setMapZoom(1));
+  $("mapZoomSlider")?.addEventListener("input",event=>setMapZoom(Number(event.target.value)/100));
   const mapTouch=$("worldMap");let lastMapTap=0;mapTouch.addEventListener("touchend",event=>{const now=Date.now();if(now-lastMapTap<280)event.preventDefault();lastMapTap=now;},{passive:false});
   let activeLayer="political";
   document.querySelectorAll("[data-map-layer]").forEach(button=>button.addEventListener("click",()=>{
