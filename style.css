@@ -269,3 +269,40 @@ button,a,[role="button"]{touch-action:manipulation}
 @keyframes tabReveal{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:700px){.bottom-nav{grid-template-columns:repeat(7,minmax(64px,1fr));overflow-x:auto;justify-content:start}.bottom-nav a{font-size:8px}.tab-page-heading h2{font-size:18px}}
 @media(max-width:560px){#tab-provinces .region-data{grid-template-columns:1fr 1fr}.tab-pages{min-height:360px}.bottom-nav{position:sticky;bottom:env(safe-area-inset-bottom);margin-left:-2px;margin-right:-2px;border-radius:10px}.map-panel .world-map-layout{grid-template-columns:1fr}}
+
+/* VALHALLA settlement: isometric village overview */
+.settlement-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin:6px 0 15px}
+.settlement-heading h2{font-size:25px;letter-spacing:-.7px;margin:6px 0}
+.settlement-heading p{margin:0;color:#9eaa9b;font-size:11px;line-height:1.5}
+.settlement-level{padding:10px 13px;border:1px solid #6b6549;background:#252b25;border-radius:9px;min-width:110px}
+.settlement-level small{display:block;color:#b9ae87;font-size:7px;letter-spacing:1px}
+.settlement-level b{display:block;color:#f0d18a;font-size:22px;margin-top:3px}
+.settlement-level b span{font-size:11px;color:#a6a58e}
+.settlement-scene{position:relative;height:clamp(340px,56vw,590px);overflow:hidden;border:1px solid #52634e;border-radius:14px;background:linear-gradient(#91a9a0 0%,#d1c6a2 46%,#526e55 47%,#253f36 100%);isolation:isolate}
+.scene-sky{position:absolute;inset:0 0 47%;overflow:hidden;background:linear-gradient(180deg,#7f9b9d,#c6c6a2)}
+.scene-sun{position:absolute;width:60px;height:60px;right:13%;top:15%;border-radius:50%;background:#e8d59b;box-shadow:0 0 55px #f4e3b4}
+.scene-mountain{position:absolute;bottom:-2px;width:40%;height:78%;background:linear-gradient(135deg,#596f6a,#344c46);clip-path:polygon(0 100%,36% 20%,49% 52%,68% 0,100% 100%)}
+.scene-mountain.m1{left:-5%;opacity:.8}.scene-mountain.m2{left:32%;height:90%;width:48%;opacity:.65}.scene-mountain.m3{right:-8%;height:72%;opacity:.8}
+.scene-ground{position:absolute;inset:42% 0 0;background:linear-gradient(145deg,#70805a,#435d43 48%,#293f35);clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.scene-ground:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(165deg,transparent 0 35px,#d1c58b0c 36px 38px)}
+.scene-river{position:absolute;right:-5%;top:-10%;width:23%;height:130%;background:linear-gradient(90deg,#4c8790,#7eb3ae,#3d747f);transform:rotate(15deg);border-left:4px solid #b7c5a0;border-right:4px solid #b7c5a0;opacity:.9}
+.scene-road{position:absolute;left:8%;top:45%;width:78%;height:27%;background:#a18d67;clip-path:polygon(0 35%,100% 0,100% 22%,0 62%);opacity:.85}
+.scene-tree{position:absolute;z-index:1;color:#203e31;font-size:clamp(25px,4vw,48px);text-shadow:2px 6px 0 #182e28;filter:drop-shadow(3px 5px 2px #172b2288)}
+.t1{left:8%;top:8%}.t2{left:24%;top:62%}.t3{right:7%;top:58%}.t4{right:24%;top:9%}.t5{left:49%;top:68%}
+.scene-building{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:clamp(88px,15vw,150px);height:clamp(72px,12vw,116px);border:0;background:linear-gradient(145deg,#9b8a65,#554c39);clip-path:polygon(50% 0,100% 26%,100% 80%,50% 100%,0 80%,0 26%);color:#f3e8c7;text-shadow:0 2px 3px #1c2119;cursor:pointer;filter:drop-shadow(0 8px 4px #17271f99);transition:transform .15s,filter .15s}
+.scene-building:before{content:"";position:absolute;inset:14% 12% 20%;background:linear-gradient(145deg,#6b5840,#352f28);clip-path:polygon(50% 0,100% 30%,100% 100%,0 100%,0 30%);z-index:-1}
+.scene-building:hover{transform:translateY(-5px);filter:brightness(1.16) drop-shadow(0 10px 5px #17271f99)}
+.scene-building .scene-roof{font-size:clamp(21px,4vw,37px);color:#e6c77e}
+.scene-building b{font-size:clamp(7px,.9vw,10px);letter-spacing:1px}
+.scene-building small{font-size:7px;color:#e0d6b8}
+.hall{left:39%;top:22%;width:clamp(115px,19vw,185px);height:clamp(94px,15vw,145px);background:linear-gradient(145deg,#b99a61,#675239)}
+.forge{left:12%;top:48%}.farmstead{left:43%;top:62%}.barracks{right:13%;top:43%}.shrine{left:24%;top:10%}
+.scene-dock{position:absolute;right:2%;bottom:4%;z-index:2;color:#f1dfb2;font-size:9px;font-weight:900;text-shadow:0 2px 4px #132a2b}
+.scene-dock small{display:block;font-size:7px;color:#c5d0bb}
+.scene-banner{position:absolute;left:12px;bottom:10px;z-index:4;padding:8px 10px;border:1px solid #d6c38a66;background:#15251dcc;color:#e8d59e;border-radius:7px;font-size:8px;letter-spacing:1.3px}
+.settlement-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:15px 0 10px}
+.settlement-actions b{display:block;font-size:13px}.settlement-actions small{display:block;color:#94a294;font-size:9px;margin-top:4px}
+.settlement-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.settlement-shortcuts button{display:grid;justify-items:start;gap:5px;padding:12px;border:1px solid #394b3d;border-radius:10px;background:linear-gradient(145deg,#1c3028,#121f1c);color:#e9e2c9;text-align:left;cursor:pointer}
+.settlement-shortcuts button span{font-size:20px;color:#dfc17b}.settlement-shortcuts button b{font-size:10px}.settlement-shortcuts button small{font-size:8px;color:#99a997}
+@media(max-width:560px){.settlement-heading{align-items:flex-start}.settlement-heading h2{font-size:20px}.settlement-level{min-width:88px;padding:8px}.settlement-scene{height:390px}.scene-building{width:91px;height:76px}.hall{width:122px;height:99px}.scene-building small{font-size:6px}.settlement-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.settlement-actions{align-items:flex-start}.settlement-actions .map-action{font-size:8px;padding:8px}}
