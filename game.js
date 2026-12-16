@@ -160,6 +160,36 @@
     addLog("Изменена налоговая политика",({low:"Низкие налоги: меньше доход, выше устойчивость.",normal:"Стандартные налоги: сбалансированный режим.",high:"Высокие налоги: больше доход, риск падения стабильности."}[state.taxPolicy]));
     render();toast("Налоговая политика обновлена.");
   }));
+  function armyManpowerUsed(){return (state.army.infantry||0)*100+(state.army.armor||0)*30+(state.army.artillery||0)*45;}
+  function armyManpowerAvailable(){return Math.floor(economyFlow().population*.08);}
+  const unitCatalog={
+    infantry:{name:"Пехотный батальон",credits:180,metal:15,food:40,manpower:100,units:100},
+    armor:{name:"Бронетанковая рота",credits:600,metal:90,food:20,manpower:30,units:30},
+    artillery:{name:"Артиллерийский дивизион",credits:450,metal:65,food:25,manpower:45,units:45}
+  };
+  function renderArmy(){
+    const a=state.army,total=(a.infantry||0)+(a.armor||0)+(a.artillery||0);
+    if($("armyTotal"))$("armyTotal").textContent=fmt(total);
+    if($("armyManpower"))$("armyManpower").textContent=fmt(Math.max(0,armyManpowerAvailable()-armyManpowerUsed()));
+    if($("armyGarrison"))$("armyGarrison").textContent=fmt(a.garrisons[selectedRegion]||0);
+    document.querySelectorAll("[data-recruit]").forEach(button=>{
+      const d=unitCatalog[button.dataset.recruit];
+      const can=!!d&&!!state.territories[selectedRegion]&&state.credits>=d.credits&&state.metal>=d.metal&&state.food>=d.food&&armyManpowerAvailable()-armyManpowerUsed()>=d.manpower;
+      button.disabled=!can;
+    });
+  }
+  function recruit(type){
+    const d=unitCatalog[type];if(!d||!state.territories[selectedRegion]){toast("Набирать войска можно только в своей провинции.");return;}
+    if(state.credits<d.credits||state.metal<d.metal||state.food<d.food){toast("Не хватает ресурсов для формирования подразделения.");return;}
+    if(armyManpowerAvailable()-armyManpowerUsed()<d.manpower){toast("Недостаточно свободной рабочей силы для набора.");return;}
+    state.credits-=d.credits;state.metal-=d.metal;state.food-=d.food;
+    state.army[type]=(state.army[type]||0)+1;
+    state.army.garrisons[selectedRegion]=(state.army.garrisons[selectedRegion]||0)+d.units;
+    state.xp+=25;
+    addLog("Сформировано подразделение",d.name+" размещён в провинции «"+regionInfo[selectedRegion].name+"».");
+    render();toast("Подразделение сформировано.");
+  }
+  $("armyGrid").addEventListener("click",event=>{const b=event.target.closest("[data-recruit]");if(b&&!b.disabled)recruit(b.dataset.recruit);});
   $("researchButton").addEventListener("click",()=>{
     if(state.research.production||state.science<100||totalBuildingLevel("lab")<1){toast(totalBuildingLevel("lab")<1?"Для исследований нужен научный центр.":"Недостаточно науки.");return;}
     state.science-=100;state.research.production=true;state.xp+=100;
