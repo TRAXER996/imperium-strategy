@@ -296,7 +296,7 @@
     mapZoom=Math.max(.75,Math.min(1.6,value));
     mapSvg.style.width=(100*mapZoom)+"%";
     mapSvg.style.minWidth=(980*mapZoom)+"px";
-    $("mapScale").textContent="20 РЕГИОНОВ · МАСШТАБ "+Math.round(mapZoom*100)+"%";
+    $("mapScale").textContent="20 ПРОВИНЦИЙ · МАСШТАБ "+Math.round(mapZoom*100)+"%";
   }
   $("mapPlus").addEventListener("click",()=>setMapZoom(mapZoom+.1));
   $("mapMinus").addEventListener("click",()=>setMapZoom(mapZoom-.1));
@@ -305,7 +305,7 @@
     activeLayer=button.dataset.mapLayer;
     document.querySelectorAll("[data-map-layer]").forEach(item=>item.classList.toggle("active",item===button));
     $("worldMap").dataset.layer=activeLayer;
-    const labels={political:"Политическая карта: границы и контроль территорий.",resources:"Ресурсная карта: специализация и месторождения провинций.",economy:"Экономическая карта: инфраструктура и уровень освоения.",military:"Военная карта: стратегические узлы и направления снабжения."};
+    const labels={political:"Политическая карта: границы и контроль территорий.",resources:"Ресурсная карта: месторождения и специализация провинций.",economy:"Экономическая карта: города, дороги и инфраструктура.",military:"Военная карта: гарнизоны и стратегические направления.",terrain:"Физическая карта: горные цепи, леса, реки, озёра и рельеф."};
     $("mapActionNote").textContent=labels[activeLayer];
   }));
   selectRegion("capital");
