@@ -111,3 +111,11 @@
 .building-visual.sawmill{background:linear-gradient(145deg,#536c4d,#1b3429);color:#b4d08b}
 @media(max-width:850px){.resource-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.topographic-contours{mix-blend-mode:screen;opacity:.95}
+.map-city .map-poi{cursor:pointer;outline:none}
+.map-city .map-poi:focus-visible{filter:drop-shadow(0 0 8px #fff0b0)}
+.map-city .map-poi path,.map-city .map-poi rect,.map-city .map-poi ellipse{pointer-events:visiblePainted}
+.map-city .port-poi path{filter:drop-shadow(0 2px 3px #10242a)}
+.map-city .industrial-poi path{filter:drop-shadow(0 2px 3px #101a18)}
+.map-city .mine-poi path{filter:drop-shadow(0 2px 3px #101a18)}
