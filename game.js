@@ -12,21 +12,33 @@
   const initial = {nation:"Новая Республика",credits:2500,energy:850,metal:420,science:120,xp:120,buildings:{factory:0,power:0,farm:0,lab:0,trade:0},research:{production:false},lastTick:Date.now(),log:[{title:"Государство основано",detail:"Вы заняли место на карте мира.",time:"СЕЙЧАС"}],territories:{capital:true},surveyed:{}};
   let state = load();
   const $ = id => document.getElementById(id);
+  function freshProvinces(){
+    const out={};["north","capital","east","south","west"].forEach(k=>out[k]={buildings:{...initial.buildings}});return out;
+  }
   function load(){
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY));
-      if (!saved) return structuredClone(initial);
-      return {...initial,...saved,buildings:{...initial.buildings,...(saved.buildings||{})},research:{...initial.research,...(saved.research||{})}};
-    } catch { return structuredClone(initial); }
+      const saved=JSON.parse(localStorage.getItem(KEY));
+      if(!saved){const fresh=structuredClone(initial);fresh.provinces=freshProvinces();return fresh;}
+      const merged={...initial,...saved,buildings:{...initial.buildings,...(saved.buildings||{})},research:{...initial.research,...(saved.research||{})}};
+      merged.provinces={...freshProvinces(),...(saved.provinces||{})};
+      Object.keys(merged.provinces).forEach(k=>merged.provinces[k]={buildings:{...initial.buildings,...(merged.provinces[k]?.buildings||{})}});
+      if(!saved.provinces)merged.provinces.capital.buildings={...merged.buildings};
+      return merged;
+    } catch {const fresh=structuredClone(initial);fresh.provinces=freshProvinces();return fresh;}
   }
   function save(){state.lastTick=Date.now();localStorage.setItem(KEY,JSON.stringify(state));}
   function fmt(n){return Math.floor(n).toLocaleString("ru-RU");}
   function multiplier(){return state.research.production?1.15:1;}
+  function provinceBuildings(key){return state.provinces?.[key]?.buildings||initial.buildings;}
+  function totalBuildingLevel(key){return Object.values(state.provinces||{}).reduce((sum,p)=>sum+(p.buildings?.[key]||0),0);}
   function hourly(){
     const total={credits:12,energy:0,metal:0,science:0};
-    Object.entries(catalog).forEach(([key,b])=>{
-      const level=state.buildings[key]||0;
-      Object.entries(b.income).forEach(([resource,amount])=>total[resource]+=amount*level*multiplier());
+    Object.entries(state.provinces||{}).forEach(([provinceKey,province])=>{
+      if(!state.territories?.[provinceKey])return;
+      Object.entries(catalog).forEach(([key,b])=>{
+        const level=province.buildings?.[key]||0;
+        Object.entries(b.income).forEach(([resource,amount])=>total[resource]+=amount*level*multiplier());
+      });
     });
     return total;
   }
@@ -51,12 +63,15 @@
     return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   }
   function renderBuildings(){
+    const province=provinceBuildings(selectedRegion),owned=!!state.territories[selectedRegion];
+    const heading=document.querySelector(".buildings-panel .panel-heading .muted");
+    if(heading)heading.textContent=regionInfo[selectedRegion].name+" · "+(owned?"под вашим контролем":"нет контроля");
     $("buildingGrid").innerHTML=Object.entries(catalog).map(([key,b])=>{
-      const level=state.buildings[key]||0, cost=levelCost(key), production=Object.entries(b.income).map(([r,v])=>"+"+fmt(v*multiplier())+" "+({credits:"₡",energy:"ϟ",metal:"◆",science:"⌬"}[r])+" / час").join(" · ");
+      const level=province[key]||0,cost=levelCost(key),production=Object.entries(b.income).map(([r,v])=>"+"+fmt(v*multiplier())+" "+({credits:"₡",energy:"ϟ",metal:"◆",science:"⌬"}[r])+" / час").join("");
       const resourceOk=state.credits>=cost.credits&&state.metal>=cost.metal;
       const buttonText=level===0?"Построить":"Улучшить до ур. "+(level+1);
       const costText=level>=MAX_LEVEL?"МАКСИМАЛЬНЫЙ УРОВЕНЬ":fmt(cost.credits)+" ₡ · "+fmt(cost.metal)+" ◆";
-      return '<article class="building-card"><div class="building-visual '+b.className+'">'+b.icon+'</div><div class="building-info"><span class="building-type">'+b.type+'</span><h3>'+b.name+'</h3><p>'+b.description+'</p><div class="building-stats"><span>'+production+'</span><b>Ур. '+level+'/'+MAX_LEVEL+'</b></div><button class="build-button" data-building="'+key+'" '+(level>=MAX_LEVEL||!resourceOk?'disabled':'')+'>'+buttonText+'<span>'+costText+'</span></button></div></article>';
+      return '<article class="building-card"><div class="building-visual '+b.className+'">'+b.icon+'</div><div class="building-info"><span class="building-type">'+b.type+'</span><h3>'+b.name+'</h3><p>'+b.description+'</p><div class="building-stats"><span>'+production+'</span><b>Ур. '+level+'/'+MAX_LEVEL+'</b></div><button class="build-button" data-building="'+key+'" '+(!owned||level>=MAX_LEVEL||!resourceOk?'disabled':'')+'>'+(owned?buttonText:"Нет контроля")+'<span>'+costText+'</span></button></div></article>';
     }).join("");
   }
   function renderLog(){
@@ -70,22 +85,25 @@
     const levelNode=document.querySelector(".territory-footer > div:first-child strong");if(levelNode)levelNode.innerHTML=nationLevel+" <span>/ 20</span>";
     $("xpText").textContent=fmt(levelXp)+" / 500 XP";$("xpBar").style.width=(levelXp/5)+"%";
     renderBuildings();
-    $("researchButton").disabled=state.research.production||state.science<100||(state.buildings.lab||0)<1;
-    $("researchButton").textContent=state.research.production?"Исследование завершено":((state.buildings.lab||0)<1?"Нужен научный центр":"Изучить · 100 науки");
-    if(state.research.production)$("researchNote").textContent="Технология изучена. Производство всех предприятий увеличено на 15%.";
-    else if((state.buildings.lab||0)<1)$("researchNote").textContent="Сначала постройте научный центр. Он откроет доступ к исследованиям.";
+    const hasLab=totalBuildingLevel("lab")>0;
+    $("researchButton").disabled=state.research.production||state.science<100||!hasLab;
+    $("researchButton").textContent=state.research.production?"Исследование завершено":(!hasLab?"Нужен научный центр":"Изучить · 100 науки");
+    if(state.research.production)$("researchNote").textContent="Технология изучена. Производство предприятий увеличено на 15%.";
+    else if(!hasLab)$("researchNote").textContent="Постройте научный центр в любой своей провинции. Наука поступает в общий бюджет.";
     else $("researchNote").textContent="Научный центр работает. Доступно исследование: эффективное производство.";
     renderLog();
   }
   function build(key){
     const b=catalog[key];if(!b)return;
-    const level=state.buildings[key]||0;
+    if(!state.territories[selectedRegion]){toast("Строительство возможно только на вашей территории.");return;}
+    const province=state.provinces[selectedRegion];
+    const level=province.buildings[key]||0;
     if(level>=MAX_LEVEL){toast("Здание уже достигло максимального уровня.");return;}
     const cost=levelCost(key);
     if(state.credits<cost.credits||state.metal<cost.metal){toast("Недостаточно ресурсов. Дождитесь производства или развивайте экономику.");return;}
-    state.credits-=cost.credits;state.metal-=cost.metal;state.buildings[key]=level+1;state.xp+=b.xp+level*20;
+    state.credits-=cost.credits;state.metal-=cost.metal;province.buildings[key]=level+1;state.buildings={...province.buildings};state.xp+=b.xp+level*20;
     const action=level===0?"Построено: ":"Улучшено: ";
-    addLog(action+b.name,"Уровень "+(level+1)+". Производство предприятия увеличено.");
+    addLog(action+b.name,"Провинция: "+regionInfo[selectedRegion].name+". Уровень "+(level+1)+".");
     render();toast(level===0?"Предприятие построено. Производство запущено!":"Уровень здания повышен!");
   }
   $("buildingGrid").addEventListener("click",event=>{
@@ -93,7 +111,7 @@
     if(button&&!button.disabled)build(button.dataset.building);
   });
   $("researchButton").addEventListener("click",()=>{
-    if(state.research.production||state.science<100||(state.buildings.lab||0)<1){toast((state.buildings.lab||0)<1?"Для исследований нужен научный центр.":"Недостаточно науки.");return;}
+    if(state.research.production||state.science<100||totalBuildingLevel("lab")<1){toast(totalBuildingLevel("lab")<1?"Для исследований нужен научный центр.":"Недостаточно науки.");return;}
     state.science-=100;state.research.production=true;state.xp+=100;
     addLog("Исследование завершено","Открыта технология «Эффективное производство». Доход всех предприятий увеличен на 15%.");
     render();toast("Новая технология изучена!");
@@ -109,11 +127,11 @@
   }));
   
   const regionInfo={
-    north:{name:"Северный регион",description:"Лесные массивы, залежи угля и ограниченная дорожная сеть.",population:"2 180",feature:"Лес · уголь"},
-    capital:{name:"Столичный регион",description:"Административный и промышленный центр державы.",population:"12 450",feature:"Столица · инфраструктура"},
-    east:{name:"Восточный регион",description:"Торговые пути и выход к речному транспортному коридору.",population:"3 760",feature:"Торговля · река"},
-    south:{name:"Южный регион",description:"Сельскохозяйственные земли и площадки для будущих поселений.",population:"1 940",feature:"Плодородные земли"},
-    west:{name:"Западные земли",description:"Пограничная территория с залежами строительного камня.",population:"860",feature:"Камень · граница"}
+    north:{name:"Северный регион",description:"Лесные массивы, залежи угля и ограниченная дорожная сеть.",population:"2 180",feature:"Лес · уголь",resources:"Уголь · древесина · камень",infrastructure:"Низкая · грунтовые дороги"},
+    capital:{name:"Столичный регион",description:"Административный и промышленный центр державы.",population:"12 450",feature:"Столица · инфраструктура",resources:"Металл · вода · рабочая сила",infrastructure:"Высокая · шоссе · электросеть"},
+    east:{name:"Восточный регион",description:"Торговые пути и выход к речному транспортному коридору.",population:"3 760",feature:"Торговля · река",resources:"Рыба · песок · речной порт",infrastructure:"Средняя · речной терминал"},
+    south:{name:"Южный регион",description:"Сельскохозяйственные земли и площадки для будущих поселений.",population:"1 940",feature:"Плодородные земли",resources:"Плодородная почва · известняк",infrastructure:"Низкая · сельские дороги"},
+    west:{name:"Западные земли",description:"Пограничная территория с залежами строительного камня.",population:"860",feature:"Камень · граница",resources:"Гранит · железная руда",infrastructure:"Очень низкая · пограничный тракт"}
   };
   let selectedRegion="capital";
   const regionCosts={north:{credits:1800,metal:250},east:{credits:2400,metal:320},south:{credits:1500,metal:220},west:{credits:2100,metal:300}};
@@ -123,13 +141,17 @@
     document.querySelectorAll(".map-regions path").forEach(p=>{p.classList.toggle("selected",p.dataset.region===key);p.classList.toggle("owned",!!state.territories[p.dataset.region]);});
     $("regionName").textContent=info.name;$("regionDescription").textContent=info.description;
     $("regionPopulation").textContent=info.population;$("regionFeature").textContent=info.feature;
+    if($("provinceResources"))$("provinceResources").textContent=info.resources;
+    if($("provinceInfrastructure"))$("provinceInfrastructure").textContent=info.infrastructure;
+    if($("provinceBuildings"))$("provinceBuildings").textContent=Object.values(provinceBuildings(key)).reduce((a,b)=>a+b,0)+" уровней зданий";
     const owned=!!state.territories[key],surveyed=!!state.surveyed[key];
     $("regionControl").textContent=owned?state.nation:(surveyed?"Свободная территория · изучена":"Неизвестная территория");
     $("regionPrimaryAction").textContent=owned?"Открыть управление":"Присоединить регион";
     $("regionPrimaryAction").disabled=!owned&&(!surveyed||key==="capital");
     $("regionSecondaryAction").textContent=surveyed?"Разведка завершена":"Провести разведку";
     $("regionSecondaryAction").disabled=owned||surveyed;
-    $("mapActionNote").textContent=owned?"Регион под вашим контролем. Управляйте его развитием.":surveyed?"Регион изучен. Можно оплатить присоединение.":"Разведка откроет сведения и позволит претендовать на регион.";
+    $("mapActionNote").textContent=owned?"Регион под вашим контролем. Стройте предприятия именно здесь.":surveyed?"Регион изучен. Можно оплатить присоединение.":"Разведка откроет сведения и позволит претендовать на регион.";
+    renderBuildings();
   }
   document.querySelectorAll(".map-regions path").forEach(path=>path.addEventListener("click",()=>selectRegion(path.dataset.region)));
   $("regionSecondaryAction").addEventListener("click",()=>{
@@ -167,6 +189,14 @@
   let mapZoom=1;
   $("mapPlus").addEventListener("click",()=>{mapZoom=Math.min(1.5,mapZoom+.1);document.querySelector(".map-svg").style.transform="scale("+mapZoom+")";});
   $("mapMinus").addEventListener("click",()=>{mapZoom=Math.max(.85,mapZoom-.1);document.querySelector(".map-svg").style.transform="scale("+mapZoom+")";});
+  let activeLayer="political";
+  document.querySelectorAll("[data-map-layer]").forEach(button=>button.addEventListener("click",()=>{
+    activeLayer=button.dataset.mapLayer;
+    document.querySelectorAll("[data-map-layer]").forEach(item=>item.classList.toggle("active",item===button));
+    $("worldMap").dataset.layer=activeLayer;
+    const labels={political:"Политическая карта: границы и контроль территорий.",resources:"Ресурсная карта: специализация и месторождения провинций.",economy:"Экономическая карта: инфраструктура и уровень освоения.",military:"Военная карта: стратегические узлы и направления снабжения."};
+    $("mapActionNote").textContent=labels[activeLayer];
+  }));
   selectRegion("capital");
 
   applyElapsed();render();
