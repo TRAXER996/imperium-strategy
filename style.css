@@ -209,3 +209,13 @@ button,a,[role="button"]{touch-action:manipulation}
  .quick-build-row{grid-template-columns:minmax(0,1fr) auto}
  .bottom-nav a{font-size:7px}
 }
+
+.raw-stock{margin:8px 0 16px;padding:8px 11px;border:1px solid #263a46;border-radius:8px;background:#0e1924}
+.raw-stock summary{cursor:pointer;color:#aabbb5;font-size:9px;letter-spacing:.5px;list-style-position:inside}
+.raw-stock-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:10px}
+.raw-stock-values span{display:grid;gap:3px;color:#93a69e;font-size:8px}
+.raw-stock-values b{color:#e1e8dc;font-size:13px}
+.raw-stock-values small{font-size:7px;color:#84978f}
+.map-panel,.economy-panel,.army-panel,.buildings-panel,.research-panel{scroll-margin-top:14px}
+.bottom-nav{z-index:20}
+.province-development button,.quick-build-row button,.army-command-heading button{touch-action:manipulation}
