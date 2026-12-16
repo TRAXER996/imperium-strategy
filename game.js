@@ -1,51 +1,108 @@
 (() => {
   "use strict";
   const KEY = "imperium_rise_v1";
+  const MAX_LEVEL = 5;
   const catalog = {
-    factory: {name:"Металлургический завод", cost:1000, metal:120, income:{metal:18}, xp:60},
-    power: {name:"Электростанция", cost:850, metal:80, income:{energy:30}, xp:55},
-    farm: {name:"Агрокомплекс", cost:700, metal:60, income:{credits:22}, xp:50}
+    factory: {name:"Металлургический завод", type:"ПРОМЫШЛЕННОСТЬ", icon:"▥", className:"factory", description:"Производит металл для развития инфраструктуры.", cost:1000, metal:120, income:{metal:18}, xp:60},
+    power: {name:"Электростанция", type:"ЭНЕРГЕТИКА", icon:"ϟ", className:"power", description:"Обеспечивает энергией растущие города.", cost:850, metal:80, income:{energy:30}, xp:55},
+    farm: {name:"Агрокомплекс", type:"АГРОСЕКТОР", icon:"⌂", className:"farm", description:"Поддерживает экономику и снабжение государства.", cost:700, metal:60, income:{credits:22}, xp:50},
+    lab: {name:"Научный центр", type:"НАУКА И ТЕХНОЛОГИИ", icon:"⌬", className:"lab", description:"Генерирует научные данные для новых технологий.", cost:1200, metal:150, income:{science:8}, xp:75},
+    trade: {name:"Торговый комплекс", type:"ТОРГОВЛЯ", icon:"⇄", className:"trade", description:"Развивает внутренний рынок и приносит кредиты.", cost:1500, metal:100, income:{credits:45}, xp:70}
   };
-  const initial = {nation:"Новая Республика",credits:2500,energy:850,metal:420,science:120,xp:120,buildings:{factory:0,power:0,farm:0},research:{production:false},lastTick:Date.now(),log:[{title:"Государство основано",detail:"Вы заняли место на карте мира.",time:"СЕЙЧАС"}]};
+  const initial = {nation:"Новая Республика",credits:2500,energy:850,metal:420,science:120,xp:120,buildings:{factory:0,power:0,farm:0,lab:0,trade:0},research:{production:false},lastTick:Date.now(),log:[{title:"Государство основано",detail:"Вы заняли место на карте мира.",time:"СЕЙЧАС"}]};
   let state = load();
   const $ = id => document.getElementById(id);
   function load(){
-    try { const saved = JSON.parse(localStorage.getItem(KEY)); return saved ? {...initial,...saved,buildings:{...initial.buildings,...saved.buildings},research:{...initial.research,...saved.research}} : structuredClone(initial); }
-    catch { return structuredClone(initial); }
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      if (!saved) return structuredClone(initial);
+      return {...initial,...saved,buildings:{...initial.buildings,...(saved.buildings||{})},research:{...initial.research,...(saved.research||{})}};
+    } catch { return structuredClone(initial); }
   }
-  function save(){ state.lastTick=Date.now(); localStorage.setItem(KEY,JSON.stringify(state)); }
+  function save(){state.lastTick=Date.now();localStorage.setItem(KEY,JSON.stringify(state));}
   function fmt(n){return Math.floor(n).toLocaleString("ru-RU");}
-  function hourly(){return {credits:12+state.buildings.farm*22*(state.research.production?1.1:1),energy:state.buildings.power*30,metal:state.buildings.factory*18};}
-  function addLog(title,detail){state.log.unshift({title,detail,time:"СЕЙЧАС"});state.log=state.log.slice(0,5);renderLog();save();}
-  function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2400);}
-  function applyElapsed(){const now=Date.now();const seconds=Math.max(0,Math.min((now-(state.lastTick||now))/1000,60*60*24*30));const rate=hourly();state.credits+=rate.credits*seconds/3600;state.energy+=rate.energy*seconds/3600;state.metal+=rate.metal*seconds/3600;state.lastTick=now;save();}
-  function renderLog(){$("activityLog").innerHTML=state.log.map(item=>'<div class="activity-item"><i></i><span><b>'+escapeHtml(item.title)+'</b><small>'+escapeHtml(item.detail)+'</small></span><time>'+escapeHtml(item.time)+'</time></div>').join("");}
-  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  function multiplier(){return state.research.production?1.15:1;}
+  function hourly(){
+    const total={credits:12,energy:0,metal:0,science:0};
+    Object.entries(catalog).forEach(([key,b])=>{
+      const level=state.buildings[key]||0;
+      Object.entries(b.income).forEach(([resource,amount])=>total[resource]+=amount*level*multiplier());
+    });
+    return total;
+  }
+  function levelCost(key){
+    const b=catalog[key], level=state.buildings[key]||0, factor=Math.pow(1.65,level);
+    return {credits:Math.floor(b.cost*factor),metal:Math.floor(b.metal*factor)};
+  }
+  function addLog(title,detail){
+    state.log.unshift({title,detail,time:"СЕЙЧАС"});
+    state.log=state.log.slice(0,6);renderLog();save();
+  }
+  function toast(message){
+    const el=$("toast");el.textContent=message;el.classList.add("show");
+    clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2400);
+  }
+  function applyElapsed(){
+    const now=Date.now(),seconds=Math.max(0,Math.min((now-(state.lastTick||now))/1000,60*60*24*30)),rate=hourly();
+    Object.keys(rate).forEach(key=>state[key]+=rate[key]*seconds/3600);
+    state.lastTick=now;save();
+  }
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+  function renderBuildings(){
+    $("buildingGrid").innerHTML=Object.entries(catalog).map(([key,b])=>{
+      const level=state.buildings[key]||0, cost=levelCost(key), production=Object.entries(b.income).map(([r,v])=>"+"+fmt(v*multiplier())+" "+({credits:"₡",energy:"ϟ",metal:"◆",science:"⌬"}[r])+" / час").join(" · ");
+      const resourceOk=state.credits>=cost.credits&&state.metal>=cost.metal;
+      const buttonText=level===0?"Построить":"Улучшить до ур. "+(level+1);
+      const costText=level>=MAX_LEVEL?"МАКСИМАЛЬНЫЙ УРОВЕНЬ":fmt(cost.credits)+" ₡ · "+fmt(cost.metal)+" ◆";
+      return '<article class="building-card"><div class="building-visual '+b.className+'">'+b.icon+'</div><div class="building-info"><span class="building-type">'+b.type+'</span><h3>'+b.name+'</h3><p>'+b.description+'</p><div class="building-stats"><span>'+production+'</span><b>Ур. '+level+'/'+MAX_LEVEL+'</b></div><button class="build-button" data-building="'+key+'" '+(level>=MAX_LEVEL||!resourceOk?'disabled':'')+'>'+buttonText+'<span>'+costText+'</span></button></div></article>';
+    }).join("");
+  }
+  function renderLog(){
+    $("activityLog").innerHTML=state.log.map(item=>'<div class="activity-item"><i></i><span><b>'+escapeHtml(item.title)+'</b><small>'+escapeHtml(item.detail)+'</small></span><time>'+escapeHtml(item.time)+'</time></div>').join("");
+  }
   function render(){
     $("nationName").textContent=state.nation;
     $("credits").textContent=fmt(state.credits);$("energy").textContent=fmt(state.energy);$("metal").textContent=fmt(state.metal);$("science").textContent=fmt(state.science);$("scienceMetric").textContent=fmt(state.science);
     const rate=hourly();$("creditsRate").textContent="+"+fmt(rate.credits)+" / час";
     $("xpText").textContent=fmt(state.xp)+" / 500 XP";$("xpBar").style.width=Math.min(100,state.xp/5)+"%";
-    document.querySelectorAll("[data-building]").forEach(btn=>{const key=btn.dataset.building,b=catalog[key],owned=state.buildings[key];btn.innerHTML=owned?"Построено: "+owned+" <span>Улучшения скоро</span>":"Построить <span>"+fmt(b.cost)+" ₡ · "+fmt(b.metal)+" ◆</span>";btn.disabled=owned>0||state.credits<b.cost||state.metal<b.metal;});
+    renderBuildings();
     $("researchButton").disabled=state.research.production||state.science<100;
-    $("researchButton").textContent=state.research.production?"Исследование завершено": "Изучить · 100 науки";
-    if(state.research.production)$("researchNote").textContent="Технология изучена. Доход кредитов от агрокомплексов увеличен на 10%.";
+    $("researchButton").textContent=state.research.production?"Исследование завершено":"Изучить · 100 науки";
+    if(state.research.production)$("researchNote").textContent="Технология изучена. Производство всех предприятий увеличено на 15%.";
     renderLog();
   }
   function build(key){
     const b=catalog[key];if(!b)return;
-    if(state.buildings[key]>0){toast("Улучшения этого здания появятся в следующем обновлении.");return;}
-    if(state.credits<b.cost||state.metal<b.metal){toast("Недостаточно ресурсов для строительства.");return;}
-    state.credits-=b.cost;state.metal-=b.metal;state.buildings[key]++;state.xp+=b.xp;
-    addLog("Построено: "+b.name,"Предприятие введено в эксплуатацию и начало производство.");
-    render();toast("Строительство завершено. Производство запущено!");
+    const level=state.buildings[key]||0;
+    if(level>=MAX_LEVEL){toast("Здание уже достигло максимального уровня.");return;}
+    const cost=levelCost(key);
+    if(state.credits<cost.credits||state.metal<cost.metal){toast("Недостаточно ресурсов. Дождитесь производства или развивайте экономику.");return;}
+    state.credits-=cost.credits;state.metal-=cost.metal;state.buildings[key]=level+1;state.xp+=b.xp+level*20;
+    const action=level===0?"Построено: ":"Улучшено: ";
+    addLog(action+b.name,"Уровень "+(level+1)+". Производство предприятия увеличено.");
+    render();toast(level===0?"Предприятие построено. Производство запущено!":"Уровень здания повышен!");
   }
-  document.querySelectorAll("[data-building]").forEach(btn=>btn.addEventListener("click",()=>build(btn.dataset.building)));
-  $("researchButton").addEventListener("click",()=>{if(state.research.production||state.science<100)return;state.science-=100;state.research.production=true;state.xp+=80;addLog("Исследование завершено","Открыта технология «Эффективное производство»." );render();toast("Новая технология изучена!");});
-  $("renameButton").addEventListener("click",()=>{const name=prompt("Введите название вашего государства:",state.nation);if(name&&name.trim()){state.nation=name.trim().slice(0,32);addLog("Изменено название государства","Теперь ваша страна называется «"+state.nation+"».");render();}});
-  $("expandButton").addEventListener("click",()=>toast("Расширение карты появится после подключения общего игрового мира."));
-  $("profileButton").addEventListener("click",()=>toast("Профиль и регистрация будут подключены на следующем этапе."));
-  document.querySelectorAll(".bottom-nav a").forEach(a=>a.addEventListener("click",()=>{document.querySelectorAll(".bottom-nav a").forEach(x=>x.classList.remove("active"));a.classList.add("active");}));
+  $("buildingGrid").addEventListener("click",event=>{
+    const button=event.target.closest("[data-building]");
+    if(button&&!button.disabled)build(button.dataset.building);
+  });
+  $("researchButton").addEventListener("click",()=>{
+    if(state.research.production||state.science<100)return;
+    state.science-=100;state.research.production=true;state.xp+=100;
+    addLog("Исследование завершено","Открыта технология «Эффективное производство». Доход всех предприятий увеличен на 15%.");
+    render();toast("Новая технология изучена!");
+  });
+  $("renameButton").addEventListener("click",()=>{
+    const name=prompt("Введите название вашего государства:",state.nation);
+    if(name&&name.trim()){state.nation=name.trim().slice(0,32);addLog("Изменено название государства","Теперь ваша страна называется «"+state.nation+"».");render();}
+  });
+  $("expandButton").addEventListener("click",()=>toast("Расширение карты появится после создания общего игрового мира."));
+  $("profileButton").addEventListener("click",()=>toast("Регистрация и профиль подключим на заключительном этапе."));
+  document.querySelectorAll(".bottom-nav a").forEach(a=>a.addEventListener("click",()=>{
+    document.querySelectorAll(".bottom-nav a").forEach(x=>x.classList.remove("active"));a.classList.add("active");
+  }));
   applyElapsed();render();
   setInterval(()=>{applyElapsed();render();},10000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){applyElapsed();render();}});
