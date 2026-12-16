@@ -28,6 +28,7 @@
         <article class="resource-card"><div class="resource-icon energy">ϟ</div><div><span>ЭНЕРГИЯ</span><strong id="energy">850</strong><small>Энергосистема</small></div></article>
         <article class="resource-card"><div class="resource-icon metal">◆</div><div><span>МЕТАЛЛ</span><strong id="metal">420</strong><small>Промышленность</small></div></article>
         <article class="resource-card"><div class="resource-icon science">⌬</div><div><span>НАУКА</span><strong id="science">120</strong><small>Научные центры</small></div></article>
+        <article class="resource-card"><div class="resource-icon food-icon">🍞</div><div><span>ПРОДОВОЛЬСТВИЕ</span><strong id="food">4 500</strong><small id="foodBalance">−26 / час</small></div></article>
       </section>
       <div class="main-grid">
         <section class="panel map-panel">
@@ -72,6 +73,18 @@
           <div class="alert-card"><span>✦</span><div><b>Ваш путь начинается</b><small>Стройте предприятия, повышайте их уровень и развивайте экономику.</small></div></div>
         </section>
       </div>
+      <section class="panel economy-panel">
+        <div class="panel-heading"><div><span class="eyebrow">ГОСУДАРСТВЕННЫЕ ФИНАНСЫ</span><h2>Население и экономика</h2></div><span class="period">СИМУЛЯЦИЯ В РЕАЛЬНОМ ВРЕМЕНИ</span></div>
+        <div class="economy-stats">
+          <div class="economy-stat"><small>НАСЕЛЕНИЕ</small><strong id="populationTotal">12 450</strong><span>Жители подконтрольных провинций</span></div>
+          <div class="economy-stat"><small>РАБОЧИЕ МЕСТА</small><strong id="employmentTotal">0</strong><span>Потребность предприятий</span></div>
+          <div class="economy-stat"><small>БАЛАНС ПРОДОВОЛЬСТВИЯ</small><strong id="foodBalance">−26 / час</strong><span>Производство минус потребление</span></div>
+          <div class="economy-stat"><small>БАЛАНС ЭНЕРГИИ</small><strong id="energyBalance">−14 / час</strong><span>Город и предприятия</span></div>
+          <div class="economy-stat"><small>СОДЕРЖАНИЕ</small><strong id="maintenanceCost">0 ₡ / час</strong><span>Расходы на здания и администрацию</span></div>
+          <div class="economy-stat"><small>СТАБИЛЬНОСТЬ</small><strong id="stabilityValue">94%</strong><div class="stability-track"><i id="stabilityBar"></i></div></div>
+        </div>
+        <div class="tax-row"><div><b>Налоговая политика</b><small>Высокие налоги увеличивают доход, но снижают стабильность.</small></div><div class="tax-controls"><button type="button" data-tax="low">Низкие</button><button type="button" data-tax="normal" class="active">Стандартные</button><button type="button" data-tax="high">Высокие</button></div><span class="tax-current" id="taxPolicyLabel">Стандартные</span></div>
+      </section>
       <section class="panel buildings-panel">
         <div class="panel-heading"><div><span class="eyebrow">ИНФРАСТРУКТУРА</span><h2>Управление строительством</h2></div><span class="muted small">5 типов зданий · до 5 уровней</span></div>
         <div class="building-grid" id="buildingGrid"></div>
