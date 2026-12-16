@@ -164,3 +164,48 @@ button,a,[role="button"]{touch-action:manipulation}
  .map-inspector{padding:13px}
  .army-move-box{padding:10px}
 }
+
+/* Province management, command tools and compact navigation */
+.province-development{margin-top:10px;padding:10px;background:#0b1720;border:1px solid #31434b;border-radius:9px;display:grid;gap:8px}
+.province-dev-heading{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.province-dev-heading b,.army-command-heading b{font-size:8px;letter-spacing:1px;color:#c7d1c6}
+.province-dev-heading small{font-size:8px;color:#849b92;text-align:right}
+.province-dev-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.province-dev-grid button{min-width:0;display:grid;gap:4px;justify-items:center;padding:8px 3px;border:1px solid #3a514e;border-radius:7px;background:#172a2c;color:#d9e3d8}
+.province-dev-grid button>span{font-size:17px;color:#d6bb79}
+.province-dev-grid button>b{font-size:9px}
+.province-dev-grid button>small{font-size:7px;color:#a6b6a8;text-align:center;line-height:1.3}
+.province-dev-grid button:disabled{opacity:.38}
+#provinceDevNote{font-size:8px;color:#8da39a;line-height:1.4}
+.quick-build-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}
+.quick-build-row select{min-width:0;width:100%;padding:8px 6px;border:1px solid #40565b;border-radius:7px;background:#172832;color:#dfe8df;font:500 9px Inter}
+.quick-build-row .map-action{padding:8px;font-size:8px;white-space:nowrap}
+.army-command-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.army-command-heading button{border:1px solid #7d6a43;background:#d0b77918;color:#e5ca8a;border-radius:6px;padding:6px;font:700 7px Inter}
+.map-zoom-slider{width:72px;accent-color:#d6b66a;height:22px}
+.map-layer-controls button{min-width:26px}
+.province-point{cursor:pointer;pointer-events:all}
+.province-point circle{fill:#d7c58c;stroke:#182b28;stroke-width:2;opacity:.76}
+.province-point text{font:900 9px Inter,sans-serif;fill:#182b28;text-anchor:middle;pointer-events:none}
+.province-point.owned circle{fill:#f1d27d;stroke:#fff0b0;opacity:1}
+.province-point.selected circle{stroke:#fff4c4;stroke-width:3;filter:drop-shadow(0 0 5px #f4d57d)}
+.army-map-marker{cursor:pointer;pointer-events:all}
+.army-map-marker circle{fill:#a83f35;stroke:#ffe0b0;stroke-width:1.8}
+.army-map-marker text{font:800 8px Inter,sans-serif;fill:#fff;text-anchor:middle;pointer-events:none}
+.map-regions polygon{pointer-events:all}
+.world-map{touch-action:pan-x pan-y}
+.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+.bottom-nav a{font-size:8px;padding:8px 2px}
+.bottom-nav a span{font-size:15px}
+@media(max-width:560px){
+ .world-map-layout{gap:8px}
+ .world-map{height:430px;min-height:430px}
+ .map-toolbar{width:calc(100% - 14px);padding:7px}
+ .map-layer-controls{width:100%;display:flex;align-items:center;flex-wrap:wrap}
+ .map-layer-controls button{font-size:7px;height:26px}
+ .map-zoom-slider{width:58px}
+ .map-inspector{padding:11px}
+ .province-dev-grid button{padding:7px 2px}
+ .quick-build-row{grid-template-columns:minmax(0,1fr) auto}
+ .bottom-nav a{font-size:7px}
+}
