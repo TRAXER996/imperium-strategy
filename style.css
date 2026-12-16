@@ -246,3 +246,26 @@ button,a,[role="button"]{touch-action:manipulation}
 .battle-controls .battle-start{margin-left:auto;background:#b58d45;color:#1b1b16;border-color:#e4c47d}
 .battle-orders button.selected{border-color:#e4c47d;color:#f0d28e;background:#b58d4518}
 @media(max-width:560px){.battle-controls button{flex:1}.battle-controls .battle-start{margin-left:0}.battle-orders button{flex:1;padding:9px 5px;font-size:9px}.map-toolbar{flex-wrap:wrap}.map-layer-controls{min-width:0}}
+
+/* Clear, independent command tabs */
+.tab-pages{min-height:420px}
+.tab-page{display:none;animation:tabReveal .18s ease-out}
+.tab-page.active{display:block}
+.tab-page-heading{padding:10px 4px 14px}
+.tab-page-heading h2{margin:5px 0 6px;font-size:21px;color:#e5e9df}
+.tab-page-heading p{margin:0;color:#91a49d;font-size:11px;line-height:1.55;max-width:620px}
+.map-empty-note{margin:9px 2px;padding:10px 12px;border:1px solid #2d4347;border-radius:8px;background:#10202a;color:#a6b8ad;font-size:10px;line-height:1.5}
+#tab-provinces .map-inspector{display:block;max-width:none;margin-bottom:14px}
+#tab-provinces .region-data{grid-template-columns:repeat(3,minmax(0,1fr))}
+#tab-provinces .buildings-panel{margin-top:14px}
+#tab-economy .overview-panel,#tab-economy .economy-panel,#tab-economy .activity-panel{margin-bottom:14px}
+#tab-raw .raw-stock{display:block;margin:0;padding:14px}
+#tab-raw .raw-stock summary{font-size:12px}
+#tab-raw .raw-stock-values{padding-top:16px}
+.bottom-nav{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:7px;margin:18px 0 0;background:#0b1520f2;border:1px solid #344652;border-radius:12px;backdrop-filter:blur(16px);box-shadow:0 -8px 26px #00000028}
+.bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:48px;padding:6px 3px;border:1px solid transparent;border-radius:8px;color:#91a49f;text-decoration:none;font-size:9px;font-weight:800;white-space:nowrap}
+.bottom-nav a span{font-size:17px;line-height:1}
+.bottom-nav a.active{background:#d0b779;color:#17221e;border-color:#e4cf9c}
+@keyframes tabReveal{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){.bottom-nav{grid-template-columns:repeat(7,minmax(64px,1fr));overflow-x:auto;justify-content:start}.bottom-nav a{font-size:8px}.tab-page-heading h2{font-size:18px}}
+@media(max-width:560px){#tab-provinces .region-data{grid-template-columns:1fr 1fr}.tab-pages{min-height:360px}.bottom-nav{position:sticky;bottom:env(safe-area-inset-bottom);margin-left:-2px;margin-right:-2px;border-radius:10px}.map-panel .world-map-layout{grid-template-columns:1fr}}
