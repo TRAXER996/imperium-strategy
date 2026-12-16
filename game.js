@@ -37,7 +37,7 @@
   function fmt(n){return Math.floor(n).toLocaleString("ru-RU");}
   function multiplier(){return state.research.production?1.15:1;}
   function provinceBuildings(key){return state.provinces?.[key]?.buildings||initial.buildings;}
-  function totalBuildingLevel(key){return Object.values(state.provinces||{}).reduce((sum,p)=>sum+(p.buildings?.[key]||0),0);}
+  function totalBuildingLevel(key){return Object.entries(state.provinces||{}).reduce((sum,[province,p])=>sum+(state.territories?.[province]?(p.buildings?.[key]||0):0),0);}
   function economyFlow(){
     const total={credits:0,energy:0,metal:0,food:0,science:0,maintenance:0,population:0,workers:0,buildingLevels:0};
     const taxFactor={low:.65,normal:1,high:1.45}[state.taxPolicy]||1;
@@ -76,12 +76,12 @@
     while(remaining>0){
       const step=Math.min(remaining,3600),hours=step/3600,flow=economyFlow();
       ["credits","energy","metal","food","science"].forEach(key=>{state[key]=Math.max(0,(state[key]||0)+(flow[key]||0)*hours);});
-      if(state.food<=0||state.energy<=0||state.taxPolicy==="high")state.stability=Math.max(0,state.stability-(state.food<=0?1.8:state.energy<=0?.7:.16)*hours);
+      if(state.food<=0||state.energy<=0||state.taxPolicy==="high")state.stability=Math.max(0,state.stability-(state.food<=0?1.8:state.energy<=0?.7:.025)*hours);
       else state.stability=Math.min(100,state.stability+.08*hours);
       if(state.food>0&&state.stability>65){
         Object.entries(state.provinces).forEach(([key,p])=>{if(state.territories[key])p.population=Math.max(0,(p.population||0)+.002*hours);});
       }else if(state.food<=0){
-        Object.entries(state.provinces).forEach(([key,p])=>{if(state.territories[key])p.population=Math.max(0,(p.population||0)-.00002*(p.population||0)*hours);});
+        Object.entries(state.provinces).forEach(([key,p])=>{if(state.territories[key])p.population=Math.max(0,(p.population||0)-.000001*(p.population||0)*hours);});
       }
       remaining-=step;
     }
