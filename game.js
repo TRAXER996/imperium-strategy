@@ -9,7 +9,7 @@
     lab: {name:"Научный центр", type:"НАУКА И ТЕХНОЛОГИИ", icon:"⌬", className:"lab", description:"Генерирует научные данные для новых технологий.", cost:1200, metal:150, income:{science:8}, xp:75},
     trade: {name:"Торговый комплекс", type:"ТОРГОВЛЯ", icon:"⇄", className:"trade", description:"Развивает внутренний рынок и приносит кредиты.", cost:1500, metal:100, income:{credits:45}, xp:70}
   };
-  const initial = {nation:"Новая Республика",credits:2500,energy:850,metal:420,science:120,xp:120,buildings:{factory:0,power:0,farm:0,lab:0,trade:0},research:{production:false},lastTick:Date.now(),log:[{title:"Государство основано",detail:"Вы заняли место на карте мира.",time:"СЕЙЧАС"}]};
+  const initial = {nation:"Новая Республика",credits:2500,energy:850,metal:420,science:120,xp:120,buildings:{factory:0,power:0,farm:0,lab:0,trade:0},research:{production:false},lastTick:Date.now(),log:[{title:"Государство основано",detail:"Вы заняли место на карте мира.",time:"СЕЙЧАС"}],territories:{capital:true},surveyed:{}};
   let state = load();
   const $ = id => document.getElementById(id);
   function load(){
@@ -66,11 +66,15 @@
     $("nationName").textContent=state.nation;
     $("credits").textContent=fmt(state.credits);$("energy").textContent=fmt(state.energy);$("metal").textContent=fmt(state.metal);$("science").textContent=fmt(state.science);$("scienceMetric").textContent=fmt(state.science);
     const rate=hourly();$("creditsRate").textContent="+"+fmt(rate.credits)+" / час";
-    const nationLevel=Math.min(20,1+Math.floor(state.xp/500));const levelXp=state.xp%500;\n    const levelNode=document.querySelector(".territory-footer > div:first-child strong");if(levelNode)levelNode.innerHTML=nationLevel+" <span>/ 20</span>";\n    $("xpText").textContent=fmt(levelXp)+" / 500 XP";$("xpBar").style.width=(levelXp/5)+"%";
+    const nationLevel=Math.min(20,1+Math.floor(state.xp/500));const levelXp=state.xp%500;
+    const levelNode=document.querySelector(".territory-footer > div:first-child strong");if(levelNode)levelNode.innerHTML=nationLevel+" <span>/ 20</span>";
+    $("xpText").textContent=fmt(levelXp)+" / 500 XP";$("xpBar").style.width=(levelXp/5)+"%";
     renderBuildings();
     $("researchButton").disabled=state.research.production||state.science<100||(state.buildings.lab||0)<1;
     $("researchButton").textContent=state.research.production?"Исследование завершено":((state.buildings.lab||0)<1?"Нужен научный центр":"Изучить · 100 науки");
-    if(state.research.production)$("researchNote").textContent="Технология изучена. Производство всех предприятий увеличено на 15%.";\n    else if((state.buildings.lab||0)<1)$("researchNote").textContent="Сначала постройте научный центр. Он откроет доступ к исследованиям.";\n    else $("researchNote").textContent="Научный центр работает. Доступно исследование: эффективное производство.";
+    if(state.research.production)$("researchNote").textContent="Технология изучена. Производство всех предприятий увеличено на 15%.";
+    else if((state.buildings.lab||0)<1)$("researchNote").textContent="Сначала постройте научный центр. Он откроет доступ к исследованиям.";
+    else $("researchNote").textContent="Научный центр работает. Доступно исследование: эффективное производство.";
     renderLog();
   }
   function build(key){
@@ -111,19 +115,61 @@
     south:{name:"Южный регион",description:"Сельскохозяйственные земли и площадки для будущих поселений.",population:"1 940",feature:"Плодородные земли"},
     west:{name:"Западные земли",description:"Пограничная территория с залежами строительного камня.",population:"860",feature:"Камень · граница"}
   };
+  let selectedRegion="capital";
+  const regionCosts={north:{credits:1800,metal:250},east:{credits:2400,metal:320},south:{credits:1500,metal:220},west:{credits:2100,metal:300}};
   function selectRegion(key){
     const info=regionInfo[key];if(!info)return;
+    selectedRegion=key;
     document.querySelectorAll(".map-regions path").forEach(p=>p.classList.toggle("selected",p.dataset.region===key));
     $("regionName").textContent=info.name;$("regionDescription").textContent=info.description;
     $("regionPopulation").textContent=info.population;$("regionFeature").textContent=info.feature;
-    $("regionControl").textContent=key==="capital"?"Ваше государство":"Не освоен";
+    const owned=!!state.territories[key],surveyed=!!state.surveyed[key];
+    $("regionControl").textContent=owned?state.nation:(surveyed?"Свободная территория · изучена":"Неизвестная территория");
+    $("regionPrimaryAction").textContent=owned?"Открыть управление":"Присоединить регион";
+    $("regionPrimaryAction").disabled=!owned&&(!surveyed||key==="capital");
+    $("regionSecondaryAction").textContent=surveyed?"Разведка завершена":"Провести разведку";
+    $("regionSecondaryAction").disabled=owned||surveyed;
+    $("mapActionNote").textContent=owned?"Регион под вашим контролем. Управляйте его развитием.":surveyed?"Регион изучен. Можно оплатить присоединение.":"Разведка откроет сведения и позволит претендовать на регион.";
   }
   document.querySelectorAll(".map-regions path").forEach(path=>path.addEventListener("click",()=>selectRegion(path.dataset.region)));
+  $("regionSecondaryAction").addEventListener("click",()=>{
+    const key=selectedRegion;if(state.territories[key]||state.surveyed[key])return;
+    const cost={credits:350,metal:35};
+    if(state.credits<cost.credits||state.metal<cost.metal){toast("Для разведки нужно 350 кредитов и 35 металла.");return;}
+    state.credits-=cost.credits;state.metal-=cost.metal;state.surveyed[key]=true;
+    addLog("Разведан регион: "+regionInfo[key].name,"Обнаружены местные ресурсы и свободная территория.");
+    render();selectRegion(key);toast("Разведка завершена. Регион доступен для присоединения.");
+  });
+  $("regionPrimaryAction").addEventListener("click",()=>{
+    const key=selectedRegion;
+    if(state.territories[key]){ $("mapActionNote").textContent="Управление регионом: стройка, налоги и инфраструктура будут доступны в следующем модуле.";toast("Открыто управление регионом.");return; }
+    if(!state.surveyed[key]){toast("Сначала проведите разведку.");return;}
+    const cost=regionCosts[key];
+    if(state.credits<cost.credits||state.metal<cost.metal){toast("Недостаточно ресурсов для присоединения региона.");return;}
+    state.credits-=cost.credits;state.metal-=cost.metal;state.territories[key]=true;state.xp+=120;
+    addLog("Присоединён регион: "+regionInfo[key].name,"Территория вошла в состав государства. Теперь она находится под вашим контролем.");
+    render();selectRegion(key);toast("Регион присоединён к государству!");
+  });
+  const cityInfo={
+    "capital-city":{title:"Столица",detail:"Административный центр. Здесь расположено правительство и основные службы.",region:"capital"},
+    port:{title:"Новый порт",detail:"Торговый узел у речного коридора. Потенциал для внешней торговли.",region:"east"},
+    industrial:{title:"Промышленный узел",detail:"Промышленная площадка. Подходит для металлургии и энергетики.",region:"south"},
+    mine:{title:"Северный рудник",detail:"Месторождение полезных ископаемых. Для разработки требуется контроль над регионом.",region:"north"}
+  };
+  document.querySelectorAll(".map-poi").forEach(node=>node.addEventListener("click",event=>{
+    event.stopPropagation();const city=cityInfo[node.dataset.city];if(!city)return;
+    selectRegion(city.region);$("regionName").textContent=city.title;
+    $("regionDescription").textContent=city.detail;
+    $("regionFeature").textContent="Городской объект";
+    $("mapActionNote").textContent=state.territories[city.region]?"Объект доступен для управления.":"Сначала получите контроль над регионом.";
+  }));
+  document.querySelectorAll(".map-poi").forEach(node=>node.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();node.click();}}));
   let mapZoom=1;
   $("mapPlus").addEventListener("click",()=>{mapZoom=Math.min(1.5,mapZoom+.1);document.querySelector(".map-svg").style.transform="scale("+mapZoom+")";});
   $("mapMinus").addEventListener("click",()=>{mapZoom=Math.max(.85,mapZoom-.1);document.querySelector(".map-svg").style.transform="scale("+mapZoom+")";});
   selectRegion("capital");
-\n  applyElapsed();render();
+
+  applyElapsed();render();
   setInterval(()=>{applyElapsed();render();},10000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){applyElapsed();render();}});
 })();
