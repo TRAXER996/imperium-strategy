@@ -103,7 +103,27 @@
   document.querySelectorAll(".bottom-nav a").forEach(a=>a.addEventListener("click",()=>{
     document.querySelectorAll(".bottom-nav a").forEach(x=>x.classList.remove("active"));a.classList.add("active");
   }));
-  applyElapsed();render();
+  
+  const regionInfo={
+    north:{name:"Северный регион",description:"Лесные массивы, залежи угля и ограниченная дорожная сеть.",population:"2 180",feature:"Лес · уголь"},
+    capital:{name:"Столичный регион",description:"Административный и промышленный центр державы.",population:"12 450",feature:"Столица · инфраструктура"},
+    east:{name:"Восточный регион",description:"Торговые пути и выход к речному транспортному коридору.",population:"3 760",feature:"Торговля · река"},
+    south:{name:"Южный регион",description:"Сельскохозяйственные земли и площадки для будущих поселений.",population:"1 940",feature:"Плодородные земли"},
+    west:{name:"Западные земли",description:"Пограничная территория с залежами строительного камня.",population:"860",feature:"Камень · граница"}
+  };
+  function selectRegion(key){
+    const info=regionInfo[key];if(!info)return;
+    document.querySelectorAll(".map-regions path").forEach(p=>p.classList.toggle("selected",p.dataset.region===key));
+    $("regionName").textContent=info.name;$("regionDescription").textContent=info.description;
+    $("regionPopulation").textContent=info.population;$("regionFeature").textContent=info.feature;
+    $("regionControl").textContent=key==="capital"?"Ваше государство":"Не освоен";
+  }
+  document.querySelectorAll(".map-regions path").forEach(path=>path.addEventListener("click",()=>selectRegion(path.dataset.region)));
+  let mapZoom=1;
+  $("mapPlus").addEventListener("click",()=>{mapZoom=Math.min(1.5,mapZoom+.1);document.querySelector(".map-svg").style.transform="scale("+mapZoom+")";});
+  $("mapMinus").addEventListener("click",()=>{mapZoom=Math.max(.85,mapZoom-.1);document.querySelector(".map-svg").style.transform="scale("+mapZoom+")";});
+  selectRegion("capital");
+\n  applyElapsed();render();
   setInterval(()=>{applyElapsed();render();},10000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){applyElapsed();render();}});
 })();
