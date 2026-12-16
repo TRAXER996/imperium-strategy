@@ -207,12 +207,31 @@
   }));
   
   const regionInfo={
-    north:{name:"Северный регион",description:"Лесные массивы, залежи угля и ограниченная дорожная сеть.",population:"2 180",feature:"Лес · уголь",resources:"Уголь · древесина · камень",infrastructure:"Низкая · грунтовые дороги"},
-    capital:{name:"Столичный регион",description:"Административный и промышленный центр державы.",population:"12 450",feature:"Столица · инфраструктура",resources:"Металл · вода · рабочая сила",infrastructure:"Высокая · шоссе · электросеть"},
-    east:{name:"Восточный регион",description:"Торговые пути и выход к речному транспортному коридору.",population:"3 760",feature:"Торговля · река",resources:"Рыба · песок · речной порт",infrastructure:"Средняя · речной терминал"},
-    south:{name:"Южный регион",description:"Сельскохозяйственные земли и площадки для будущих поселений.",population:"1 940",feature:"Плодородные земли",resources:"Плодородная почва · известняк",infrastructure:"Низкая · сельские дороги"},
-    west:{name:"Западные земли",description:"Пограничная территория с залежами строительного камня.",population:"860",feature:"Камень · граница",resources:"Гранит · железная руда",infrastructure:"Очень низкая · пограничный тракт"}
+    far_north:{name:"Арктический край",description:"Тундра и северные месторождения.",population:"420",feature:"Газ",resources:"Газ · никель · редкие металлы",infrastructure:"Экстремально низкая · зимники"},
+    northwest:{name:"Северо-запад",description:"Лесная промышленность и залежи железной руды.",population:"1 850",feature:"Железо",resources:"Железо · древесина · вода",infrastructure:"Низкая · грунтовые дороги"},
+    north:{name:"Северный регион",description:"Лесные массивы, залежи угля и ограниченная дорожная сеть.",population:"2 180",feature:"Уголь",resources:"Уголь · древесина · камень",infrastructure:"Низкая · грунтовые дороги"},
+    northeast:{name:"Верхнее плато",description:"Высокогорные месторождения и ветровая энергетика.",population:"760",feature:"Медь",resources:"Медь · уран · ветер",infrastructure:"Низкая · горные перевалы"},
+    east_north:{name:"Восточные равнины",description:"Промышленная зона у транзитных коридоров.",population:"2 100",feature:"Железо",resources:"Железо · уголь · глина",infrastructure:"Средняя · магистраль"},
+    far_west:{name:"Западное побережье",description:"Порты, рыболовство и морская торговля.",population:"1 650",feature:"Рыба",resources:"Рыба · нефть · соль",infrastructure:"Средняя · морской порт"},
+    west:{name:"Западные земли",description:"Пограничная территория с залежами строительного камня.",population:"860",feature:"Гранит",resources:"Гранит · железная руда",infrastructure:"Очень низкая · пограничный тракт"},
+    central_west:{name:"Озерный край",description:"Пресная вода и лесные ресурсы.",population:"1 320",feature:"Вода",resources:"Вода · древесина · кремний",infrastructure:"Средняя · региональные дороги"},
+    capital:{name:"Столичный регион",description:"Административный и промышленный центр державы.",population:"12 450",feature:"Металл",resources:"Металл · вода · рабочая сила",infrastructure:"Высокая · шоссе · электросеть"},
+    east:{name:"Восточный регион",description:"Торговые пути и выход к речному транспортному коридору.",population:"3 760",feature:"Рыба",resources:"Рыба · песок · речной порт",infrastructure:"Средняя · речной терминал"},
+    highlands:{name:"Горная дуга",description:"Сложный рельеф, руды и гидроэнергетический потенциал.",population:"920",feature:"Медь",resources:"Медь · золото · камень",infrastructure:"Низкая · горные дороги"},
+    central:{name:"Центральная долина",description:"Плотная сеть поселений и крупные сельхозугодья.",population:"2 940",feature:"Пшеница",resources:"Пшеница · глина · вода",infrastructure:"Средняя · шоссе"},
+    southwest:{name:"Юго-западный край",description:"Нефтяные пласты и стратегические транспортные узлы.",population:"1 480",feature:"Нефть",resources:"Нефть · газ · известняк",infrastructure:"Средняя · трубопровод"},
+    south:{name:"Южный регион",description:"Сельскохозяйственные земли и площадки для будущих поселений.",population:"1 940",feature:"Плодородная почва",resources:"Плодородная почва · известняк",infrastructure:"Низкая · сельские дороги"},
+    southeast:{name:"Юго-восточные степи",description:"Большие пространства для аграрного сектора и солнечной энергетики.",population:"1 160",feature:"Зерно",resources:"Зерно · литий · солнце",infrastructure:"Низкая · степные трассы"},
+    delta:{name:"Дельта реки",description:"Речной узел, водные ресурсы и транспорт.",population:"1 880",feature:"Вода",resources:"Вода · рыба · песок",infrastructure:"Средняя · речные порты"},
+    desert:{name:"Сухие земли",description:"Жаркий регион с редкими минералами и солнечным потенциалом.",population:"540",feature:"Литий",resources:"Литий · фосфаты · солнце",infrastructure:"Очень низкая · редкие трассы"},
+    island:{name:"Островной округ",description:"Островная территория с портами и морскими ресурсами.",population:"680",feature:"Рыба",resources:"Рыба · газ · соль",infrastructure:"Низкая · морское сообщение"},
+    frontier:{name:"Восточная граница",description:"Пограничный промышленный пояс и железнодорожный узел.",population:"990",feature:"Уголь",resources:"Уголь · железо · камень",infrastructure:"Низкая · ж/д ветка"},
+    south_coast:{name:"Южное побережье",description:"Морская торговля, курорты и глубоководные порты.",population:"1 730",feature:"Рыба",resources:"Рыба · газ · соль",infrastructure:"Средняя · портовая сеть"}
   };
+  Object.entries(regionInfo).forEach(([key,info])=>{
+    if(!state.provinces[key])state.provinces[key]={buildings:{...initial.buildings},population:Number(String(info.population).replace(/\s/g,""))||500,infrastructure:1};
+    if(state.territories[key]===undefined)state.territories[key]=false;
+  });
   let selectedRegion="capital";
   const regionCosts={north:{credits:1800,metal:250},east:{credits:2400,metal:320},south:{credits:1500,metal:220},west:{credits:2100,metal:300}};
   function selectRegion(key){
@@ -251,7 +270,7 @@
       toast("Открыто управление провинцией.");return;
     }
     if(!state.surveyed[key]){toast("Сначала проведите разведку.");return;}
-    const cost=regionCosts[key];
+    const cost=regionCosts[key]||{credits:Math.floor(1300+(Object.keys(regionInfo).indexOf(key)*95)),metal:Math.floor(180+(Object.keys(regionInfo).indexOf(key)*12))};
     if(state.credits<cost.credits||state.metal<cost.metal){toast("Недостаточно ресурсов для присоединения региона.");return;}
     state.credits-=cost.credits;state.metal-=cost.metal;state.territories[key]=true;state.xp+=120;
     addLog("Присоединён регион: "+regionInfo[key].name,"Территория вошла в состав государства. Теперь она находится под вашим контролем.");
@@ -272,8 +291,15 @@
   }));
   document.querySelectorAll(".map-poi").forEach(node=>node.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();node.click();}}));
   let mapZoom=1;
-  $("mapPlus").addEventListener("click",()=>{mapZoom=Math.min(1.5,mapZoom+.1);document.querySelector(".map-svg").style.transform="scale("+mapZoom+")";});
-  $("mapMinus").addEventListener("click",()=>{mapZoom=Math.max(.85,mapZoom-.1);document.querySelector(".map-svg").style.transform="scale("+mapZoom+")";});
+  const mapSvg=document.querySelector(".map-svg");
+  function setMapZoom(value){
+    mapZoom=Math.max(.75,Math.min(1.6,value));
+    mapSvg.style.width=(100*mapZoom)+"%";
+    mapSvg.style.minWidth=(980*mapZoom)+"px";
+    $("mapScale").textContent="20 РЕГИОНОВ · МАСШТАБ "+Math.round(mapZoom*100)+"%";
+  }
+  $("mapPlus").addEventListener("click",()=>setMapZoom(mapZoom+.1));
+  $("mapMinus").addEventListener("click",()=>setMapZoom(mapZoom-.1));
   let activeLayer="political";
   document.querySelectorAll("[data-map-layer]").forEach(button=>button.addEventListener("click",()=>{
     activeLayer=button.dataset.mapLayer;
