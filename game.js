@@ -9,7 +9,7 @@
     lab: {name:"Научный центр", type:"НАУКА И ТЕХНОЛОГИИ", icon:"⌬", className:"lab", description:"Генерирует научные данные для новых технологий.", cost:1200, metal:150, income:{science:8}, xp:75},
     trade: {name:"Торговый комплекс", type:"ТОРГОВЛЯ", icon:"⇄", className:"trade", description:"Развивает внутренний рынок и приносит кредиты.", cost:1500, metal:100, income:{credits:45}, xp:70}
   };
-  const initial = {nation:"Новая Республика",credits:2500,energy:850,metal:420,food:4500,science:120,xp:120,stability:94,taxPolicy:"normal",buildings:{factory:0,power:0,farm:0,lab:0,trade:0},research:{production:false},lastTick:Date.now(),log:[{title:"Государство основано",detail:"Вы заняли место на карте мира.",time:"СЕЙЧАС"}],territories:{capital:true},surveyed:{}};
+  const initial = {nation:"Новая Республика",credits:2500,energy:850,metal:420,food:4500,science:120,xp:120,stability:94,taxPolicy:"normal",army:{infantry:0,armor:0,artillery:0,garrisons:{}},buildings:{factory:0,power:0,farm:0,lab:0,trade:0},research:{production:false},lastTick:Date.now(),log:[{title:"Государство основано",detail:"Вы заняли место на карте мира.",time:"СЕЙЧАС"}],territories:{capital:true},surveyed:{}};
   let state = load();
   const $ = id => document.getElementById(id);
   function freshProvinces(){
@@ -29,6 +29,8 @@
       merged.food=Number.isFinite(merged.food)?merged.food:4500;
       merged.stability=Number.isFinite(merged.stability)?merged.stability:94;
       merged.taxPolicy=merged.taxPolicy||"normal";
+      merged.army={infantry:0,armor:0,artillery:0,garrisons:{},...(saved.army||{})};
+      merged.army.garrisons={...(saved.army?.garrisons||{})};
       if(!saved.provinces)merged.provinces.capital.buildings={...merged.buildings};
       return merged;
     } catch {const fresh=structuredClone(initial);fresh.provinces=freshProvinces();return fresh;}
@@ -55,6 +57,9 @@
     total.credits+=12+(total.population/1000)*.8*taxFactor-total.maintenance-(total.population/1000)*.12;
     total.food-=(total.population/1000)*2.1;
     total.energy-=(total.population/1000)*1.15+total.buildingLevels*1.1;
+    const army=state.army||{infantry:0,armor:0,artillery:0};
+    total.credits-=(army.infantry||0)*.08+(army.armor||0)*.3+(army.artillery||0)*.2;
+    total.food-=(army.infantry||0)*.06+(army.armor||0)*.12+(army.artillery||0)*.08;
     return total;
   }
   function hourly(){const f=economyFlow();return {credits:f.credits,energy:f.energy,metal:f.metal,food:f.food,science:f.science};}
@@ -123,7 +128,7 @@
     const nationLevel=Math.min(20,1+Math.floor(state.xp/500));const levelXp=state.xp%500;
     const levelNode=document.querySelector(".territory-footer > div:first-child strong");if(levelNode)levelNode.innerHTML=nationLevel+" <span>/ 20</span>";
     $("xpText").textContent=fmt(levelXp)+" / 500 XP";$("xpBar").style.width=(levelXp/5)+"%";
-    renderBuildings();
+    renderBuildings();renderArmy();
     if($("provinceBuildings"))$("provinceBuildings").textContent=Object.values(provinceBuildings(selectedRegion)).reduce((a,b)=>a+b,0)+" уровней зданий";
     const hasLab=totalBuildingLevel("lab")>0;
     $("researchButton").disabled=state.research.production||state.science<100||!hasLab;
