@@ -219,3 +219,7 @@ button,a,[role="button"]{touch-action:manipulation}
 .map-panel,.economy-panel,.army-panel,.buildings-panel,.research-panel{scroll-margin-top:14px}
 .bottom-nav{z-index:20}
 .province-development button,.quick-build-row button,.army-command-heading button{touch-action:manipulation}
+
+.resource-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:850px){.resource-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
