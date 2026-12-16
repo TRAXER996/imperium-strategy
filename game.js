@@ -209,7 +209,10 @@
   $("armyGrid").addEventListener("click",event=>{const b=event.target.closest("[data-recruit]");if(b&&!b.disabled)recruit(b.dataset.recruit);});
   function renderArmyRoutes(){
     const layer=document.getElementById("armyRoutes");if(!layer)return;
-    layer.innerHTML=(state.army.moving||[]).map(m=>{const a=mapGridPos[m.from],b=mapGridPos[m.to];if(!a||!b)return "";return '<path d="M'+a.x.toFixed(1)+" "+a.y.toFixed(1)+" L"+b.x.toFixed(1)+" "+b.y.toFixed(1)+'" class="army-route-line"/><circle cx="'+b.x.toFixed(1)+'" cy="'+b.y.toFixed(1)+'" r="5" class="army-route-destination"/>';}).join("");
+    const routes=(state.army.moving||[]).map(m=>{const a=mapGridPos[m.from],b=mapGridPos[m.to];if(!a||!b)return "";return '<path d="M'+a.x.toFixed(1)+" "+a.y.toFixed(1)+" L"+b.x.toFixed(1)+" "+b.y.toFixed(1)+'" class="army-route-line"/><circle cx="'+b.x.toFixed(1)+'" cy="'+b.y.toFixed(1)+'" r="5" class="army-route-destination"/>';}).join("");
+    const garrisons=Object.entries(state.army.garrisons||{}).filter(([key,n])=>n>0&&mapGridPos[key]).map(([key,n])=>{const p=mapGridPos[key];return '<g class="army-map-marker" data-region="'+key+'" transform="translate('+p.x.toFixed(1)+' '+(p.y+11).toFixed(1)+')"><circle r="10"/><text y="3.5">'+(n>9999?Math.floor(n/1000)+"k":n)+'</text></g>';}).join("");
+    layer.innerHTML=routes+garrisons;
+    layer.querySelectorAll(".army-map-marker").forEach(marker=>marker.addEventListener("click",()=>selectRegion(marker.dataset.region)));
   }
   function startArmyMovement(){
     const source=$("armyMoveSource")?.value,to=selectedRegion;
