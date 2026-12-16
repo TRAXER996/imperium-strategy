@@ -43,7 +43,7 @@
     return total;
   }
   function levelCost(key){
-    const b=catalog[key], level=state.buildings[key]||0, factor=Math.pow(1.65,level);
+    const b=catalog[key], level=provinceBuildings(selectedRegion)[key]||0, factor=Math.pow(1.65,level);
     return {credits:Math.floor(b.cost*factor),metal:Math.floor(b.metal*factor)};
   }
   function addLog(title,detail){
