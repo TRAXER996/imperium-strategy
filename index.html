@@ -32,12 +32,32 @@
       <div class="main-grid">
         <section class="panel map-panel">
           <div class="panel-heading"><div><span class="eyebrow">ТЕРРИТОРИЯ</span><h2>Столица и регион</h2></div><span class="status-pill"><i></i> Под контролем</span></div>
-          <div class="map-art">
-            <div class="map-grid"></div><div class="map-glow"></div><div class="map-label label-north">СЕВЕРНЫЙ РЕГИОН</div><div class="map-label label-east">ЗОНА РАЗВИТИЯ</div>
-            <div class="road road-one"></div><div class="road road-two"></div>
-            <div class="district district-a"><span>⌂</span><small>ЦЕНТР</small></div><div class="district district-b"><span>▥</span><small>ПРОМЗОНА</small></div><div class="district district-c"><span>ϟ</span><small>ЭНЕРГИЯ</small></div>
-            <div class="capital-marker"><span>★</span></div><div class="map-coordinates">48°12' N&nbsp; 16°22' E</div>
-            <div class="map-legend"><span><i class="legend-capital"></i> Столица</span><span><i class="legend-owned"></i> Ваша территория</span></div>
+          <div class="world-map-layout">
+            <div class="world-map" id="worldMap">
+              <div class="map-toolbar"><span>РЕГИОНАЛЬНАЯ КАРТА · СЕКТОР 07</span><div><button type="button" id="mapMinus">−</button><button type="button" id="mapPlus">+</button></div></div>
+              <svg class="map-svg" viewBox="0 0 760 430" role="img" aria-label="Карта регионов государства">
+                <defs><pattern id="terrain" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M0 19H38M19 0V38" stroke="#71877a" stroke-opacity=".12" stroke-width="1"/></pattern></defs>
+                <rect width="760" height="430" fill="#192c31"/><rect width="760" height="430" fill="url(#terrain)"/>
+                <path d="M0 0H760V430H0Z" fill="#233a36" opacity=".55"/>
+                <path d="M0 292L95 260 155 284 205 247 278 267 327 235 390 260 448 228 516 251 585 210 660 228 760 187V430H0Z" fill="#30483a"/>
+                <path d="M0 60L98 35 175 68 239 34 315 72 387 45 466 82 543 50 626 80 760 36V0H0Z" fill="#344b3b" opacity=".8"/>
+                <path d="M-20 174L90 135 169 158 252 126 326 150 402 111 478 145 550 115 640 139 790 91" fill="none" stroke="#78a8b0" stroke-width="34" opacity=".38"/>
+                <path d="M-20 174L90 135 169 158 252 126 326 150 402 111 478 145 550 115 640 139 790 91" fill="none" stroke="#8bc2c2" stroke-width="2" opacity=".7"/>
+                <g class="map-regions">
+                  <path data-region="north" d="M90 35L175 68 239 34 315 72 326 150 252 126 169 158 98 135Z" fill="#526b50" stroke="#a3b18a" stroke-width="2"/>
+                  <path data-region="capital" d="M169 158L252 126 326 150 390 260 327 235 278 267 205 247 155 284 90 260 90 205Z" fill="#88774b" stroke="#e0c47c" stroke-width="3"/>
+                  <path data-region="east" d="M326 150L402 111 478 145 550 115 640 139 660 228 585 210 516 251 448 228 390 260Z" fill="#536c57" stroke="#9eaf8b" stroke-width="2"/>
+                  <path data-region="south" d="M155 284L205 247 278 267 327 235 390 260 448 228 516 251 585 210 660 228 760 187 760 430H0V292L95 260Z" fill="#435b45" stroke="#8ea486" stroke-width="2"/>
+                  <path data-region="west" d="M0 60L98 35 90 135 90 205 0 174Z" fill="#4a604a" stroke="#9eaf8b" stroke-width="2"/>
+                </g>
+                <g fill="none" stroke="#d4c38f" stroke-width="2" stroke-dasharray="7 6" opacity=".8"><path d="M90 135L169 158L252 126L326 150L390 260"/><path d="M252 126L205 247L155 284"/><path d="M326 150L402 111L478 145L550 115"/></g>
+                <g class="map-roads"><path d="M285 203L340 185L410 192L485 175L570 182" fill="none" stroke="#d2c49a" stroke-width="5" opacity=".8"/><path d="M285 203L305 270L350 322L430 352" fill="none" stroke="#d2c49a" stroke-width="4" opacity=".7"/></g>
+                <g class="map-city"><circle cx="285" cy="203" r="10"/><circle cx="285" cy="203" r="4"/><text x="301" y="198">СТОЛИЦА</text><circle cx="485" cy="175" r="6"/><text x="498" y="170">НОВЫЙ ПОРТ</text><circle cx="350" cy="322" r="6"/><text x="363" y="337">ПРОМЫШЛЕННЫЙ УЗЕЛ</text></g>
+                <g fill="#c2d0ba" font-size="12" letter-spacing="2"><text x="130" y="95">СЕВЕР</text><text x="475" y="105">ВОСТОК</text><text x="70" y="350">ЗАПАДНЫЕ ЗЕМЛИ</text><text x="555" y="370">ЮЖНЫЙ РЕГИОН</text></g>
+              </svg>
+              <div class="map-scale">МАСШТАБ 1 : 250 000</div>
+            </div>
+            <aside class="map-inspector"><span class="eyebrow">ИНФОРМАЦИЯ О РЕГИОНЕ</span><h3 id="regionName">Столичный регион</h3><p id="regionDescription">Административный и промышленный центр державы.</p><div class="region-data"><div><small>КОНТРОЛЬ</small><b id="regionControl">Ваше государство</b></div><div><small>НАСЕЛЕНИЕ</small><b id="regionPopulation">12 450</b></div><div><small>ОСОБЕННОСТЬ</small><b id="regionFeature">Столица · инфраструктура</b></div></div><div class="map-key"><span><i class="key-owned"></i> Ваши земли</span><span><i class="key-river"></i> Река</span><span><i class="key-road"></i> Дороги</span></div></aside>
           </div>
           <div class="territory-footer"><div><small>УРОВЕНЬ ГОСУДАРСТВА</small><strong>1 <span>/ 20</span></strong></div><div class="progress-wrap"><div class="progress-meta"><span>Развитие</span><b id="xpText">120 / 500 XP</b></div><div class="progress"><i id="xpBar"></i></div></div><button class="square-button" id="expandButton" title="Расширить территорию">＋</button></div>
         </section>
