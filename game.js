@@ -424,6 +424,27 @@
     const count=$("armyMoveCount");if(count)count.value=state.army.garrisons[source]||1;
     renderArmy();startArmyMovement();
   });
+
+  // Main application sections are real tabs, not long scrolling anchors.
+  const tabLinks=[...document.querySelectorAll("[data-tab-target]")];
+  const tabPages=[...document.querySelectorAll("[data-tab-page]")];
+  function activateTab(name){
+    tabPages.forEach(page=>page.classList.toggle("active",page.dataset.tabPage===name));
+    tabLinks.forEach(link=>{
+      const active=link.dataset.tabTarget===name;
+      link.classList.toggle("active",active);
+      if(active)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");
+    });
+    try{history.replaceState(null,"","#tab-"+name);}catch(e){}
+    window.scrollTo({top:0,behavior:"instant"});
+    if(name==="map"){requestAnimationFrame(()=>{if(typeof setMapZoom==="function")setMapZoom(mapZoom);});}
+  }
+  tabLinks.forEach(link=>link.addEventListener("click",event=>{
+    event.preventDefault();activateTab(link.dataset.tabTarget);
+  }));
+  const requestedTab=location.hash.startsWith("#tab-")?location.hash.slice(5):"map";
+  activateTab(tabPages.some(p=>p.dataset.tabPage===requestedTab)?requestedTab:"map");
+
   selectRegion("capital");
 
   applyElapsed();render();
