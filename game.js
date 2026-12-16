@@ -66,11 +66,11 @@
     $("nationName").textContent=state.nation;
     $("credits").textContent=fmt(state.credits);$("energy").textContent=fmt(state.energy);$("metal").textContent=fmt(state.metal);$("science").textContent=fmt(state.science);$("scienceMetric").textContent=fmt(state.science);
     const rate=hourly();$("creditsRate").textContent="+"+fmt(rate.credits)+" / час";
-    $("xpText").textContent=fmt(state.xp)+" / 500 XP";$("xpBar").style.width=Math.min(100,state.xp/5)+"%";
+    const nationLevel=Math.min(20,1+Math.floor(state.xp/500));const levelXp=state.xp%500;\n    const levelNode=document.querySelector(".territory-footer > div:first-child strong");if(levelNode)levelNode.innerHTML=nationLevel+" <span>/ 20</span>";\n    $("xpText").textContent=fmt(levelXp)+" / 500 XP";$("xpBar").style.width=(levelXp/5)+"%";
     renderBuildings();
-    $("researchButton").disabled=state.research.production||state.science<100;
-    $("researchButton").textContent=state.research.production?"Исследование завершено":"Изучить · 100 науки";
-    if(state.research.production)$("researchNote").textContent="Технология изучена. Производство всех предприятий увеличено на 15%.";
+    $("researchButton").disabled=state.research.production||state.science<100||(state.buildings.lab||0)<1;
+    $("researchButton").textContent=state.research.production?"Исследование завершено":((state.buildings.lab||0)<1?"Нужен научный центр":"Изучить · 100 науки");
+    if(state.research.production)$("researchNote").textContent="Технология изучена. Производство всех предприятий увеличено на 15%.";\n    else if((state.buildings.lab||0)<1)$("researchNote").textContent="Сначала постройте научный центр. Он откроет доступ к исследованиям.";\n    else $("researchNote").textContent="Научный центр работает. Доступно исследование: эффективное производство.";
     renderLog();
   }
   function build(key){
@@ -89,7 +89,7 @@
     if(button&&!button.disabled)build(button.dataset.building);
   });
   $("researchButton").addEventListener("click",()=>{
-    if(state.research.production||state.science<100)return;
+    if(state.research.production||state.science<100||(state.buildings.lab||0)<1){toast((state.buildings.lab||0)<1?"Для исследований нужен научный центр.":"Недостаточно науки.");return;}
     state.science-=100;state.research.production=true;state.xp+=100;
     addLog("Исследование завершено","Открыта технология «Эффективное производство». Доход всех предприятий увеличен на 15%.");
     render();toast("Новая технология изучена!");
