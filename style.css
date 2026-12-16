@@ -194,7 +194,7 @@ button,a,[role="button"]{touch-action:manipulation}
 .army-map-marker text{font:800 8px Inter,sans-serif;fill:#fff;text-anchor:middle;pointer-events:none}
 .map-regions polygon{pointer-events:all}
 .world-map{touch-action:pan-x pan-y}
-.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+.bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
 .bottom-nav a{font-size:8px;padding:8px 2px}
 .bottom-nav a span{font-size:15px}
 @media(max-width:560px){
