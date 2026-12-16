@@ -7,9 +7,12 @@
     power: {name:"Электростанция", type:"ЭНЕРГЕТИКА", icon:"ϟ", className:"power", description:"Обеспечивает энергией растущие города.", cost:850, metal:80, income:{energy:30}, xp:55},
     farm: {name:"Агрокомплекс", type:"АГРОСЕКТОР", icon:"⌂", className:"farm", description:"Производит продовольствие для населения и снабжения городов.", cost:700, metal:60, income:{food:65}, xp:50},
     lab: {name:"Научный центр", type:"НАУКА И ТЕХНОЛОГИИ", icon:"⌬", className:"lab", description:"Генерирует научные данные для новых технологий.", cost:1200, metal:150, income:{science:8}, xp:75},
-    trade: {name:"Торговый комплекс", type:"ТОРГОВЛЯ", icon:"⇄", className:"trade", description:"Развивает внутренний рынок и приносит кредиты.", cost:1500, metal:100, income:{credits:45}, xp:70}
+    trade: {name:"Торговый комплекс", type:"ТОРГОВЛЯ", icon:"⇄", className:"trade", description:"Развивает внутренний рынок и приносит кредиты.", cost:1500, metal:100, income:{credits:45}, xp:70},
+    coalMine: {name:"Угольный разрез", type:"ДОБЫЧА СЫРЬЯ", icon:"⬟", className:"mine", description:"Добывает уголь. Нужен угольный пласт.", cost:900, metal:90, income:{coal:16}, xp:55, resourceRequired:"Уголь"},
+    oilRig: {name:"Нефтяная вышка", type:"ДОБЫЧА СЫРЬЯ", icon:"♨", className:"oil", description:"Добывает нефть из местного месторождения.", cost:1500, metal:120, income:{oil:12}, xp:80, resourceRequired:"Нефть"},
+    sawmill: {name:"Лесопильный комплекс", type:"ЛЕСНАЯ ПРОМЫШЛЕННОСТЬ", icon:"♣", className:"sawmill", description:"Заготавливает и перерабатывает местную древесину.", cost:800, metal:70, income:{wood:18}, xp:50, resourceRequired:"Древесина"}
   };
-  const initial = {nation:"Новая Республика",credits:2500,energy:850,metal:420,food:4500,science:120,xp:120,stability:94,taxPolicy:"normal",army:{infantry:0,armor:0,artillery:0,garrisons:{}},buildings:{factory:0,power:0,farm:0,lab:0,trade:0},research:{production:false},lastTick:Date.now(),log:[{title:"Государство основано",detail:"Вы заняли место на карте мира.",time:"СЕЙЧАС"}],territories:{capital:true},surveyed:{}};
+  const initial = {nation:"Новая Республика",credits:2500,energy:850,metal:420,food:4500,coal:500,oil:0,wood:250,science:120,xp:120,stability:94,taxPolicy:"normal",army:{infantry:0,armor:0,artillery:0,garrisons:{}},buildings:{factory:0,power:0,farm:0,lab:0,trade:0,coalMine:0,oilRig:0,sawmill:0},research:{production:false},lastTick:Date.now(),log:[{title:"Государство основано",detail:"Вы заняли место на карте мира.",time:"СЕЙЧАС"}],territories:{capital:true},surveyed:{}};
   let state = load();
   const $ = id => document.getElementById(id);
   function freshProvinces(){
@@ -41,7 +44,7 @@
   function provinceBuildings(key){return state.provinces?.[key]?.buildings||initial.buildings;}
   function totalBuildingLevel(key){return Object.entries(state.provinces||{}).reduce((sum,[province,p])=>sum+(state.territories?.[province]?(p.buildings?.[key]||0):0),0);}
   function economyFlow(){
-    const total={credits:0,energy:0,metal:0,food:0,science:0,maintenance:0,population:0,workers:0,buildingLevels:0};
+    const total={credits:0,energy:0,metal:0,food:0,coal:0,oil:0,wood:0,science:0,maintenance:0,population:0,workers:0,buildingLevels:0};
     const taxFactor={low:.65,normal:1,high:1.45}[state.taxPolicy]||1;
     Object.entries(state.provinces||{}).forEach(([provinceKey,p])=>{
       if(!state.territories?.[provinceKey])return;
@@ -62,7 +65,7 @@
     total.food-=(army.infantry||0)*.06+(army.armor||0)*.12+(army.artillery||0)*.08;
     return total;
   }
-  function hourly(){const f=economyFlow();return {credits:f.credits,energy:f.energy,metal:f.metal,food:f.food,science:f.science};}
+  function hourly(){const f=economyFlow();return {credits:f.credits,energy:f.energy,metal:f.metal,food:f.food,coal:f.coal,oil:f.oil,wood:f.wood,science:f.science};}
   function levelCost(key){
     const b=catalog[key], level=provinceBuildings(selectedRegion)[key]||0, factor=Math.pow(1.65,level);
     return {credits:Math.floor(b.cost*factor),metal:Math.floor(b.metal*factor)};
@@ -80,7 +83,7 @@
     let remaining=seconds;
     while(remaining>0){
       const step=Math.min(remaining,3600),hours=step/3600,flow=economyFlow();
-      ["credits","energy","metal","food","science"].forEach(key=>{state[key]=Math.max(0,(state[key]||0)+(flow[key]||0)*hours);});
+      ["credits","energy","metal","food","coal","oil","wood","science"].forEach(key=>{state[key]=Math.max(0,(state[key]||0)+(flow[key]||0)*hours);});
       if(state.food<=0||state.energy<=0||state.taxPolicy==="high")state.stability=Math.max(0,state.stability-(state.food<=0?1.8:state.energy<=0?.7:.025)*hours);
       else state.stability=Math.min(100,state.stability+.08*hours);
       if(state.food>0&&state.stability>65){
@@ -100,11 +103,12 @@
     const heading=document.querySelector(".buildings-panel .panel-heading .muted");
     if(heading)heading.textContent=regionInfo[selectedRegion].name+" · "+(owned?"под вашим контролем":"нет контроля");
     $("buildingGrid").innerHTML=Object.entries(catalog).map(([key,b])=>{
-      const level=province[key]||0,cost=levelCost(key),production=Object.entries(b.income).map(([r,v])=>"+"+fmt(v*multiplier())+" "+({credits:"₡",energy:"ϟ",metal:"◆",science:"⌬",food:"🍞"}[r])+" / час").join("");
+      const level=province[key]||0,cost=levelCost(key),production=Object.entries(b.income).map(([r,v])=>(v>=0?"+":"−")+fmt(Math.abs(v*multiplier()))+" "+({credits:"₡",energy:"ϟ",metal:"◆",science:"⌬",food:"🍞",coal:"⬟",oil:"♨",wood:"♣"}[r])+" / час").join("");
       const resourceOk=state.credits>=cost.credits&&state.metal>=cost.metal;
+      const depositOk=!b.resourceRequired||(regionInfo[selectedRegion]?.resources||"").includes(b.resourceRequired);
       const buttonText=level===0?"Построить":"Улучшить до ур. "+(level+1);
       const costText=level>=MAX_LEVEL?"МАКСИМАЛЬНЫЙ УРОВЕНЬ":fmt(cost.credits)+" ₡ · "+fmt(cost.metal)+" ◆";
-      return '<article class="building-card"><div class="building-visual '+b.className+'">'+b.icon+'</div><div class="building-info"><span class="building-type">'+b.type+'</span><h3>'+b.name+'</h3><p>'+b.description+'</p><div class="building-stats"><span>'+production+'</span><b>Ур. '+level+'/'+MAX_LEVEL+'</b></div><button class="build-button" data-building="'+key+'" '+(!owned||level>=MAX_LEVEL||!resourceOk?'disabled':'')+'>'+(owned?buttonText:"Нет контроля")+'<span>'+costText+'</span></button></div></article>';
+      return '<article class="building-card"><div class="building-visual '+b.className+'">'+b.icon+'</div><div class="building-info"><span class="building-type">'+b.type+'</span><h3>'+b.name+'</h3><p>'+b.description+'</p><div class="building-stats"><span>'+production+'</span><b>Ур. '+level+'/'+MAX_LEVEL+'</b></div><button class="build-button" data-building="'+key+'" '+(!owned||level>=MAX_LEVEL||!resourceOk||!depositOk?'disabled':'')+'>'+(owned?(depositOk?buttonText:"Нет месторождения"):"Нет контроля")+'<span>'+costText+'</span></button></div></article>';
     }).join("");
   }
   function renderLog(){
@@ -115,6 +119,7 @@
     $("credits").textContent=fmt(state.credits);$("energy").textContent=fmt(state.energy);$("metal").textContent=fmt(state.metal);$("science").textContent=fmt(state.science);$("scienceMetric").textContent=fmt(state.science);
     if($("food"))$("food").textContent=fmt(state.food);
     const flow=economyFlow(),rate=hourly();
+    ["coal","oil","wood"].forEach(k=>{if($(k))$(k).textContent=fmt(state[k]||0);if($(k+"Rate"))$(k+"Rate").textContent=(rate[k]>=0?"+":"")+fmt(rate[k])+" / час";});
     $("creditsRate").textContent=(rate.credits>=0?"+":"")+fmt(rate.credits)+" / час";
     if($("populationTotal"))$("populationTotal").textContent=fmt(flow.population);
     if($("employmentTotal"))$("employmentTotal").textContent=fmt(flow.workers);
@@ -140,6 +145,7 @@
   }
   function build(key){
     const b=catalog[key];if(!b)return;
+    if(b.resourceRequired&&!(regionInfo[selectedRegion]?.resources||"").includes(b.resourceRequired)){toast("В этой провинции нет подходящего месторождения.");return;}
     if(!state.territories[selectedRegion]){toast("Строительство возможно только на вашей территории.");return;}
     const province=state.provinces[selectedRegion];
     const level=province.buildings[key]||0;
