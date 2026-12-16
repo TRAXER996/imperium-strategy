@@ -11,3 +11,18 @@
 .map-poi{cursor:pointer;outline:none}.map-poi:hover circle,.map-poi:focus circle{stroke:#fff1b6;stroke-width:4;filter:drop-shadow(0 0 7px #f4d58c)}.map-poi text{pointer-events:none}.map-regions path.owned{fill:#827849!important;stroke:#e6c77e!important;stroke-width:3}.region-actions{display:grid;gap:7px;margin-top:13px}.map-action{width:100%;border:1px solid #516174;background:#1a2938;color:#c5d3df;border-radius:7px;padding:10px 8px;font:700 9px Inter;cursor:pointer}.map-action.primary{border-color:#b9944e;background:#b9944e1b;color:#f0cd83}.map-action:disabled{opacity:.35;cursor:not-allowed}.map-action-note{font-size:9px;line-height:1.5;color:#8294a8;margin-top:8px;min-height:28px}
 
 .map-focus{outline:2px solid #dcb45d;outline-offset:3px;transition:outline .2s}
+
+/* Province management and strategic map layers */
+.map-layer-controls{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.map-layer-controls button{width:auto;padding:0 7px;font-size:8px;letter-spacing:0}
+.map-layer-controls button.active{background:#d6b66a;color:#1b211a;border-color:#f0d48b}
+.world-map[data-layer="resources"] .map-regions path{filter:saturate(.55) hue-rotate(35deg)}
+.world-map[data-layer="resources"] .map-regions path[data-region="north"]{fill:#786b3f}
+.world-map[data-layer="resources"] .map-regions path[data-region="west"]{fill:#6c5a43}
+.world-map[data-layer="resources"] .map-regions path[data-region="south"]{fill:#647b43}
+.world-map[data-layer="economy"] .map-regions path{filter:saturate(.7) brightness(1.12)}
+.world-map[data-layer="economy"] .map-regions path.owned{fill:#4c9270!important}
+.world-map[data-layer="military"] .map-regions path{stroke:#b66e5c;stroke-dasharray:6 4}
+.world-map[data-layer="military"] .map-city circle{fill:#df806b}
+.world-map[data-layer="political"] .map-regions path{stroke-dasharray:none}
+@media(max-width:560px){.map-toolbar{align-items:flex-start;gap:7px;flex-direction:column}.map-toolbar>span{font-size:7px}.map-layer-controls{justify-content:flex-start}.map-layer-controls button{height:23px}.world-map{padding-top:45px}}
