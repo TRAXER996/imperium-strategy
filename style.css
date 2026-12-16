@@ -46,3 +46,19 @@
 .tax-current{font-size:9px;color:#d7c18e;white-space:nowrap}
 @media(max-width:850px){.resource-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.economy-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.tax-row{align-items:flex-start;flex-direction:column}.tax-current{display:none}.tax-controls{width:100%}.tax-controls button{flex:1}}
+
+/* Army recruitment and garrisons */
+.army-panel{margin-top:17px}
+.army-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.army-summary>div{padding:12px;background:#0b1522;border:1px solid #29394d;border-radius:9px}
+.army-summary small{display:block;color:#8092a8;font-size:8px;letter-spacing:1px}
+.army-summary strong{display:block;font-size:20px;margin-top:6px}
+.army-note{font-size:9px;color:#8796ab;line-height:1.5}
+.army-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.army-unit{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:center;padding:12px;background:#0b1522;border:1px solid #29394d;border-radius:10px;min-width:0}
+.unit-symbol{width:32px;height:32px;border-radius:8px;background:#b66e5c1a;color:#e3a18d;display:grid;place-items:center;font-size:19px}
+.army-unit b{display:block;font-size:10px}.army-unit small,.army-unit span{display:block;color:#8495aa;font-size:8px;margin-top:4px}
+.army-unit button{grid-column:1/-1;border:1px solid #b66e5c66;background:#b66e5c18;color:#e6ad9a;border-radius:7px;padding:8px;font:700 9px Inter}
+.army-unit button:disabled{opacity:.35}
+@media(max-width:850px){.army-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.army-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.army-summary strong{font-size:15px}.army-summary small{font-size:7px}.army-unit{grid-template-columns:34px 1fr}}
