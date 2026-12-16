@@ -17,7 +17,7 @@
   const $ = id => document.getElementById(id);
   function freshProvinces(){
     const populations={north:2180,capital:12450,east:3760,south:1940,west:860};
-    const out={};Object.keys(populations).forEach(k=>out[k]={buildings:{...initial.buildings},population:populations[k],infrastructure:k==="capital"?3:1});return out;
+    const out={};Object.keys(populations).forEach(k=>out[k]={buildings:{...initial.buildings},population:populations[k],infrastructure:k==="capital"?3:1,development:{road:k==="capital"?2:0,urban:k==="capital"?2:0,fort:0}});return out;
   }
   function load(){
     try {
@@ -27,7 +27,7 @@
       merged.provinces={...freshProvinces(),...(saved.provinces||{})};
       Object.keys(merged.provinces).forEach(k=>{
         const defaults=freshProvinces()[k];
-        merged.provinces[k]={...defaults,...merged.provinces[k],buildings:{...initial.buildings,...(merged.provinces[k]?.buildings||{})}};
+        merged.provinces[k]={...defaults,...merged.provinces[k],buildings:{...initial.buildings,...(merged.provinces[k]?.buildings||{})},development:{road:0,urban:0,fort:0,...(merged.provinces[k]?.development||{})}};
       });
       merged.food=Number.isFinite(merged.food)?merged.food:4500;
       merged.stability=Number.isFinite(merged.stability)?merged.stability:94;
@@ -56,7 +56,7 @@
         Object.entries(b.income).forEach(([resource,amount])=>total[resource]+=amount*level*multiplier());
       });
       const levels=Object.values(buildings).reduce((a,v)=>a+v,0);
-      total.maintenance+=levels*.75;total.workers+=levels*85;
+      const dev=p.development||{};total.maintenance+=levels*.75+(dev.road||0)*.35+(dev.fort||0)*.5;total.credits+=(dev.urban||0)*2.5;total.workers+=levels*85+(dev.urban||0)*20;
     });
     total.credits+=12+(total.population/1000)*.8*taxFactor-total.maintenance-(total.population/1000)*.12;
     total.food-=(total.population/1000)*2.1;
@@ -88,7 +88,7 @@
       if(state.food<=0||state.energy<=0||state.taxPolicy==="high")state.stability=Math.max(0,state.stability-(state.food<=0?1.8:state.energy<=0?.7:.025)*hours);
       else state.stability=Math.min(100,state.stability+.08*hours);
       if(state.food>0&&state.stability>65){
-        Object.entries(state.provinces).forEach(([key,p])=>{if(state.territories[key])p.population=Math.max(0,(p.population||0)+.002*hours);});
+        Object.entries(state.provinces).forEach(([key,p])=>{if(state.territories[key])p.population=Math.max(0,(p.population||0)+(.002+(p.development?.urban||0)*.001)*hours);});
       }else if(state.food<=0){
         Object.entries(state.provinces).forEach(([key,p])=>{if(state.territories[key])p.population=Math.max(0,(p.population||0)-.000001*(p.population||0)*hours);});
       }
@@ -216,7 +216,7 @@
     if(!source||source===to||!state.territories[source]||!state.territories[to]){toast("Выберите два своих региона.");return;}
     const available=state.army.garrisons[source]||0,count=Math.max(0,Math.min(available,Math.floor(Number($("armyMoveCount")?.value)||available)));
     if(count<=0){toast("В исходной провинции нет гарнизона.");return;}
-    const a=mapGridPos[source],b=mapGridPos[to],distance=Math.abs(a.row-b.row)+Math.abs(a.col-b.col),seconds=Math.max(45,distance*45),now=Date.now();
+    const a=mapGridPos[source],b=mapGridPos[to],distance=Math.abs(a.row-b.row)+Math.abs(a.col-b.col),roadLevels=(state.provinces[source]?.development?.road||0)+(state.provinces[to]?.development?.road||0),seconds=Math.max(30,Math.round(distance*45/(1+roadLevels*.12))),now=Date.now();
     state.army.garrisons[source]-=count;state.army.moving=state.army.moving||[];
     state.army.moving.push({id:"march_"+now+"_"+Math.floor(Math.random()*10000),from:source,to,units:count,startedAt:now,arrivesAt:now+seconds*1000});
     addLog("Начат марш войск",fmt(count)+" бойцов: "+regionInfo[source].name+" → "+regionInfo[to].name+". Прибытие примерно через "+Math.ceil(seconds/60)+" мин.");
@@ -294,7 +294,8 @@
   }
   buildHundredProvinceMap();
   Object.entries(regionInfo).forEach(([key,info])=>{
-    if(!state.provinces[key])state.provinces[key]={buildings:{...initial.buildings},population:Number(String(info.population).replace(/\s/g,""))||500,infrastructure:1};
+    if(!state.provinces[key])state.provinces[key]={buildings:{...initial.buildings},population:Number(String(info.population).replace(/\s/g,""))||500,infrastructure:1,development:{road:0,urban:0,fort:0}};
+    state.provinces[key].development={road:0,urban:0,fort:0,...(state.provinces[key].development||{})};
     if(state.territories[key]===undefined)state.territories[key]=false;
   });
   let selectedRegion="capital";
@@ -336,7 +337,9 @@
     if(!state.surveyed[key]){toast("Сначала проведите разведку.");return;}
     const cost=regionCosts[key]||{credits:Math.floor(1300+(Object.keys(regionInfo).indexOf(key)*95)),metal:Math.floor(180+(Object.keys(regionInfo).indexOf(key)*12))};
     if(state.credits<cost.credits||state.metal<cost.metal){toast("Недостаточно ресурсов для присоединения региона.");return;}
-    state.credits-=cost.credits;state.metal-=cost.metal;state.territories[key]=true;state.xp+=120;
+    state.credits-=cost.credits;state.metal-=cost.metal;state.territories[key]=true;
+    if(!state.provinces[key])state.provinces[key]={buildings:{...initial.buildings},population:Number(String(regionInfo[key].population).replace(/\s/g,""))||500,infrastructure:1,development:{road:0,urban:0,fort:0}};
+    state.provinces[key].development={road:0,urban:0,fort:0,...(state.provinces[key].development||{})};state.xp+=120;
     addLog("Присоединён регион: "+regionInfo[key].name,"Территория вошла в состав государства. Теперь она находится под вашим контролем.");
     render();selectRegion(key);toast("Регион присоединён к государству!");
   });
