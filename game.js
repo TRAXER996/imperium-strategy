@@ -120,7 +120,7 @@
   function selectRegion(key){
     const info=regionInfo[key];if(!info)return;
     selectedRegion=key;
-    document.querySelectorAll(".map-regions path").forEach(p=>p.classList.toggle("selected",p.dataset.region===key));
+    document.querySelectorAll(".map-regions path").forEach(p=>{p.classList.toggle("selected",p.dataset.region===key);p.classList.toggle("owned",!!state.territories[p.dataset.region]);});
     $("regionName").textContent=info.name;$("regionDescription").textContent=info.description;
     $("regionPopulation").textContent=info.population;$("regionFeature").textContent=info.feature;
     const owned=!!state.territories[key],surveyed=!!state.surveyed[key];
