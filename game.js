@@ -12,7 +12,7 @@
     oilRig: {name:"Нефтяная вышка", type:"ДОБЫЧА СЫРЬЯ", icon:"♨", className:"oil", description:"Добывает нефть из местного месторождения.", cost:1500, metal:120, income:{oil:12}, xp:80, resourceRequired:"Нефть"},
     sawmill: {name:"Лесопильный комплекс", type:"ЛЕСНАЯ ПРОМЫШЛЕННОСТЬ", icon:"♣", className:"sawmill", description:"Заготавливает и перерабатывает местную древесину.", cost:800, metal:70, income:{wood:18}, xp:50, resourceRequired:"Древесина"}
   };
-  const initial = {nation:"Новая Республика",credits:2500,energy:850,metal:420,food:4500,coal:500,oil:0,wood:250,science:120,xp:120,stability:94,taxPolicy:"normal",army:{infantry:0,armor:0,artillery:0,garrisons:{}},buildings:{factory:0,power:0,farm:0,lab:0,trade:0,coalMine:0,oilRig:0,sawmill:0},research:{production:false},lastTick:Date.now(),log:[{title:"Государство основано",detail:"Вы заняли место на карте мира.",time:"СЕЙЧАС"}],territories:{capital:true},surveyed:{}};
+  const initial = {nation:"Новая Республика",credits:2500,energy:850,metal:420,food:4500,coal:500,oil:0,wood:250,science:120,xp:120,stability:94,taxPolicy:"normal",army:{infantry:0,armor:0,artillery:0,garrisons:{},moving:[]},buildings:{factory:0,power:0,farm:0,lab:0,trade:0,coalMine:0,oilRig:0,sawmill:0},research:{production:false},lastTick:Date.now(),log:[{title:"Государство основано",detail:"Вы заняли место на карте мира.",time:"СЕЙЧАС"}],territories:{capital:true},surveyed:{}};
   let state = load();
   const $ = id => document.getElementById(id);
   function freshProvinces(){
@@ -34,6 +34,7 @@
       merged.taxPolicy=merged.taxPolicy||"normal";
       merged.army={infantry:0,armor:0,artillery:0,garrisons:{},...(saved.army||{})};
       merged.army.garrisons={...(saved.army?.garrisons||{})};
+      merged.army.moving=Array.isArray(saved.army?.moving)?saved.army.moving:[];
       if(!saved.provinces)merged.provinces.capital.buildings={...merged.buildings};
       return merged;
     } catch {const fresh=structuredClone(initial);fresh.provinces=freshProvinces();return fresh;}
@@ -79,7 +80,7 @@
     clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2400);
   }
   function applyElapsed(){
-    const now=Date.now(),seconds=Math.max(0,Math.min((now-(state.lastTick||now))/1000,60*60*24*30));
+    const now=Date.now();processArmyMovements(now);const seconds=Math.max(0,Math.min((now-(state.lastTick||now))/1000,60*60*24*30));
     let remaining=seconds;
     while(remaining>0){
       const step=Math.min(remaining,3600),hours=step/3600,flow=economyFlow();
@@ -183,6 +184,16 @@
       const can=!!d&&!!state.territories[selectedRegion]&&state.credits>=d.credits&&state.metal>=d.metal&&state.food>=d.food&&armyManpowerAvailable()-armyManpowerUsed()>=d.manpower;
       button.disabled=!can;
     });
+    const source=$("armyMoveSource"),countInput=$("armyMoveCount"),moveButton=$("armyMoveButton"),status=$("armyMoveStatus");
+    if(source){const previous=source.value,available=Object.entries(state.army.garrisons||{}).filter(([key,count])=>state.territories[key]&&count>0);
+      source.innerHTML=available.length?available.map(([key,count])=>"<option value=\""+key+"\">"+regionInfo[key].name+" · "+fmt(count)+" бойцов</option>").join(""):"<option value=\"\">Нет доступных гарнизонов</option>";
+      if(available.some(([key])=>key===previous))source.value=previous;
+    }
+    const availableCount=source?.value?(state.army.garrisons[source.value]||0):0;
+    if(countInput){countInput.max=availableCount||1;if(!countInput.value||Number(countInput.value)>availableCount)countInput.value=availableCount||1;}
+    if(moveButton)moveButton.disabled=!source||!source.value||!state.territories[selectedRegion]||source.value===selectedRegion||availableCount<1;
+    if(status){const active=(state.army.moving||[]).length;status.textContent=active?"В пути: "+active+" соединений. Время зависит от расстояния.":"Пункт назначения: "+regionInfo[selectedRegion].name+". Выберите исходный гарнизон.";}
+    renderArmyRoutes();
   }
   function recruit(type){
     const d=unitCatalog[type];if(!d||!state.territories[selectedRegion]){toast("Набирать войска можно только в своей провинции.");return;}
@@ -196,6 +207,29 @@
     render();toast("Подразделение сформировано.");
   }
   $("armyGrid").addEventListener("click",event=>{const b=event.target.closest("[data-recruit]");if(b&&!b.disabled)recruit(b.dataset.recruit);});
+  function renderArmyRoutes(){
+    const layer=document.getElementById("armyRoutes");if(!layer)return;
+    layer.innerHTML=(state.army.moving||[]).map(m=>{const a=mapGridPos[m.from],b=mapGridPos[m.to];if(!a||!b)return "";return '<path d="M'+a.x.toFixed(1)+" "+a.y.toFixed(1)+" L"+b.x.toFixed(1)+" "+b.y.toFixed(1)+'" class="army-route-line"/><circle cx="'+b.x.toFixed(1)+'" cy="'+b.y.toFixed(1)+'" r="5" class="army-route-destination"/>';}).join("");
+  }
+  function startArmyMovement(){
+    const source=$("armyMoveSource")?.value,to=selectedRegion;
+    if(!source||source===to||!state.territories[source]||!state.territories[to]){toast("Выберите два своих региона.");return;}
+    const available=state.army.garrisons[source]||0,count=Math.max(0,Math.min(available,Math.floor(Number($("armyMoveCount")?.value)||available)));
+    if(count<=0){toast("В исходной провинции нет гарнизона.");return;}
+    const a=mapGridPos[source],b=mapGridPos[to],distance=Math.abs(a.row-b.row)+Math.abs(a.col-b.col),seconds=Math.max(45,distance*45),now=Date.now();
+    state.army.garrisons[source]-=count;state.army.moving=state.army.moving||[];
+    state.army.moving.push({id:"march_"+now+"_"+Math.floor(Math.random()*10000),from:source,to,units:count,startedAt:now,arrivesAt:now+seconds*1000});
+    addLog("Начат марш войск",fmt(count)+" бойцов: "+regionInfo[source].name+" → "+regionInfo[to].name+". Прибытие примерно через "+Math.ceil(seconds/60)+" мин.");
+    render();toast("Марш начался. Отряд появится в пункте назначения после прибытия.");
+  }
+  function processArmyMovements(now=Date.now()){
+    if(!state.army?.moving?.length)return;const arrived=state.army.moving.filter(m=>m.arrivesAt<=now);if(!arrived.length)return;
+    state.army.moving=state.army.moving.filter(m=>m.arrivesAt>now);
+    arrived.forEach(m=>{state.army.garrisons[m.to]=(state.army.garrisons[m.to]||0)+m.units;state.log.unshift({title:"Войска прибыли",detail:fmt(m.units)+" бойцов прибыли в провинцию «"+(regionInfo[m.to]?.name||m.to)+"».",time:"СЕЙЧАС"});});
+    state.log=state.log.slice(0,6);save();
+  }
+  $("armyMoveButton")?.addEventListener("click",startArmyMovement);
+
   $("researchButton").addEventListener("click",()=>{
     if(state.research.production||state.science<100||totalBuildingLevel("lab")<1){toast(totalBuildingLevel("lab")<1?"Для исследований нужен научный центр.":"Недостаточно науки.");return;}
     state.science-=100;state.research.production=true;state.xp+=100;
@@ -234,6 +268,26 @@
     frontier:{name:"Восточная граница",description:"Пограничный промышленный пояс и железнодорожный узел.",population:"990",feature:"Уголь",resources:"Уголь · железо · камень",infrastructure:"Низкая · ж/д ветка"},
     south_coast:{name:"Южное побережье",description:"Морская торговля, курорты и глубоководные порты.",population:"1 730",feature:"Рыба",resources:"Рыба · газ · соль",infrastructure:"Средняя · портовая сеть"}
   };
+  // 100-провинциальный атлас. Первые 20 ключей оставлены для совместимости со старыми сохранениями.
+  const legacyRegionKeys=Object.keys(regionInfo);
+  const resourceProfiles=[["Уголь · железо · древесина","Уголь","Лесная промышленность"],["Нефть · газ · известняк","Нефть","Энергетика"],["Железо · медь · камень","Железная руда","Металлургия"],["Пшеница · вода · плодородная почва","Пшеница","Агросектор"],["Литий · редкие металлы · солнце","Литий","Высокотехнологичное сырьё"],["Древесина · вода · кремний","Древесина","Лесная промышленность"],["Рыба · соль · газ","Рыба","Портовая экономика"],["Золото · медь · уран","Медь","Горнодобывающий сектор"]];
+  while(legacyRegionKeys.length<100){const n=legacyRegionKeys.length+1,key="sector_"+String(n).padStart(3,"0"),profile=resourceProfiles[(n-1)%resourceProfiles.length];regionInfo[key]={name:"Провинция "+String(n).padStart(2,"0"),description:"Стратегическая территория. Разведайте местность и оцените ресурсы перед освоением.",population:String(350+((n*791)%6800)),feature:profile[2],resources:profile[0],infrastructure:"Низкая · требуется развитие дорог"};legacyRegionKeys.push(key);}
+  const mapGridPos={};
+  function buildHundredProvinceMap(){
+    const regionLayer=document.querySelector(".map-regions"),labelLayer=document.querySelector(".map-labels");if(!regionLayer||!labelLayer)return;
+    const x0=45,y0=55,cw=107,ch=61;
+    const vertex=(c,r)=>{const edge=c===0||c===10||r===0||r===10;return [x0+c*cw+(edge?0:Math.sin(c*17.13+r*31.71)*11),y0+r*ch+(edge?0:Math.cos(c*23.37+r*13.19)*7)];};
+    let paths="",labels="";
+    for(let r=0;r<10;r++)for(let c=0;c<10;c++){
+      const index=r*10+c,key=legacyRegionKeys[index],p1=vertex(c,r),p2=vertex(c+1,r),p3=vertex(c+1,r+1),p4=vertex(c,r+1),points=[p1,p2,p3,p4].map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" "),cx=(p1[0]+p2[0]+p3[0]+p4[0])/4,cy=(p1[1]+p2[1]+p3[1]+p4[1])/4,num=String(index+1).padStart(2,"0");
+      mapGridPos[key]={row:r,col:c,x:cx,y:cy};
+      paths+='<polygon data-region="'+key+'" points="'+points+'" fill="'+(index%7===0?"#73866a":index%5===0?"#617a6c":"#687f68")+'" fill-opacity=".72" stroke="#d9d2b2" stroke-width="1.7"><title>'+num+" · "+regionInfo[key].name+'</title></polygon>';
+      labels+='<text x="'+cx.toFixed(1)+'" y="'+(cy+3).toFixed(1)+'" class="sector-number">'+num+'</text>';
+    }
+    regionLayer.innerHTML=paths;labelLayer.innerHTML=labels;
+    document.querySelectorAll(".map-regions [data-region]").forEach(path=>path.addEventListener("click",()=>selectRegion(path.dataset.region)));
+  }
+  buildHundredProvinceMap();
   Object.entries(regionInfo).forEach(([key,info])=>{
     if(!state.provinces[key])state.provinces[key]={buildings:{...initial.buildings},population:Number(String(info.population).replace(/\s/g,""))||500,infrastructure:1};
     if(state.territories[key]===undefined)state.territories[key]=false;
@@ -243,7 +297,7 @@
   function selectRegion(key){
     const info=regionInfo[key];if(!info)return;
     selectedRegion=key;
-    document.querySelectorAll(".map-regions path").forEach(p=>{p.classList.toggle("selected",p.dataset.region===key);p.classList.toggle("owned",!!state.territories[p.dataset.region]);});
+    document.querySelectorAll(".map-regions [data-region]").forEach(p=>{p.classList.toggle("selected",p.dataset.region===key);p.classList.toggle("owned",!!state.territories[p.dataset.region]);});
     $("regionName").textContent=info.name;$("regionDescription").textContent=info.description;
     $("regionPopulation").textContent=state.provinces[key]?.population?fmt(state.provinces[key].population):info.population;$("regionFeature").textContent=info.feature;
     if($("provinceResources"))$("provinceResources").textContent=info.resources;
@@ -256,9 +310,8 @@
     $("regionSecondaryAction").textContent=surveyed?"Разведка завершена":"Провести разведку";
     $("regionSecondaryAction").disabled=owned||surveyed;
     $("mapActionNote").textContent=owned?"Регион под вашим контролем. Стройте предприятия именно здесь.":surveyed?"Регион изучен. Можно оплатить присоединение.":"Разведка откроет сведения и позволит претендовать на регион.";
-    renderBuildings();
+    renderBuildings();renderArmy();
   }
-  document.querySelectorAll(".map-regions path").forEach(path=>path.addEventListener("click",()=>selectRegion(path.dataset.region)));
   $("regionSecondaryAction").addEventListener("click",()=>{
     const key=selectedRegion;if(state.territories[key]||state.surveyed[key])return;
     const cost={credits:350,metal:35};
@@ -301,11 +354,12 @@
   function setMapZoom(value){
     mapZoom=Math.max(.75,Math.min(1.6,value));
     mapSvg.style.width=(100*mapZoom)+"%";
-    mapSvg.style.minWidth=(980*mapZoom)+"px";
-    $("mapScale").textContent="20 ПРОВИНЦИЙ · МАСШТАБ "+Math.round(mapZoom*100)+"%";
+    mapSvg.style.minWidth=(1160*mapZoom)+"px";
+    $("mapScale").textContent="100 ПРОВИНЦИЙ · МАСШТАБ "+Math.round(mapZoom*100)+"%";
   }
   $("mapPlus").addEventListener("click",()=>setMapZoom(mapZoom+.1));
   $("mapMinus").addEventListener("click",()=>setMapZoom(mapZoom-.1));
+  const mapTouch=$("worldMap");let lastMapTap=0;mapTouch.addEventListener("touchend",event=>{const now=Date.now();if(now-lastMapTap<280)event.preventDefault();lastMapTap=now;},{passive:false});
   let activeLayer="political";
   document.querySelectorAll("[data-map-layer]").forEach(button=>button.addEventListener("click",()=>{
     activeLayer=button.dataset.mapLayer;
