@@ -38,17 +38,26 @@
   function multiplier(){return state.research.production?1.15:1;}
   function provinceBuildings(key){return state.provinces?.[key]?.buildings||initial.buildings;}
   function totalBuildingLevel(key){return Object.values(state.provinces||{}).reduce((sum,p)=>sum+(p.buildings?.[key]||0),0);}
-  function hourly(){
-    const total={credits:12,energy:0,metal:0,science:0};
-    Object.entries(state.provinces||{}).forEach(([provinceKey,province])=>{
+  function economyFlow(){
+    const total={credits:0,energy:0,metal:0,food:0,science:0,maintenance:0,population:0,workers:0,buildingLevels:0};
+    const taxFactor={low:.65,normal:1,high:1.45}[state.taxPolicy]||1;
+    Object.entries(state.provinces||{}).forEach(([provinceKey,p])=>{
       if(!state.territories?.[provinceKey])return;
+      total.population+=p.population||0;
+      const buildings=p.buildings||{};
       Object.entries(catalog).forEach(([key,b])=>{
-        const level=province.buildings?.[key]||0;
+        const level=buildings[key]||0;total.buildingLevels+=level;
         Object.entries(b.income).forEach(([resource,amount])=>total[resource]+=amount*level*multiplier());
       });
+      const levels=Object.values(buildings).reduce((a,v)=>a+v,0);
+      total.maintenance+=levels*.75;total.workers+=levels*85;
     });
+    total.credits+=12+(total.population/1000)*.8*taxFactor-total.maintenance-(total.population/1000)*.12;
+    total.food-=(total.population/1000)*2.1;
+    total.energy-=(total.population/1000)*1.15+total.buildingLevels*1.1;
     return total;
   }
+  function hourly(){const f=economyFlow();return {credits:f.credits,energy:f.energy,metal:f.metal,food:f.food,science:f.science};}
   function levelCost(key){
     const b=catalog[key], level=provinceBuildings(selectedRegion)[key]||0, factor=Math.pow(1.65,level);
     return {credits:Math.floor(b.cost*factor),metal:Math.floor(b.metal*factor)};
@@ -62,8 +71,20 @@
     clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2400);
   }
   function applyElapsed(){
-    const now=Date.now(),seconds=Math.max(0,Math.min((now-(state.lastTick||now))/1000,60*60*24*30)),rate=hourly();
-    Object.keys(rate).forEach(key=>state[key]+=rate[key]*seconds/3600);
+    const now=Date.now(),seconds=Math.max(0,Math.min((now-(state.lastTick||now))/1000,60*60*24*30));
+    let remaining=seconds;
+    while(remaining>0){
+      const step=Math.min(remaining,3600),hours=step/3600,flow=economyFlow();
+      ["credits","energy","metal","food","science"].forEach(key=>{state[key]=Math.max(0,(state[key]||0)+(flow[key]||0)*hours);});
+      if(state.food<=0||state.energy<=0||state.taxPolicy==="high")state.stability=Math.max(0,state.stability-(state.food<=0?1.8:state.energy<=0?.7:.16)*hours);
+      else state.stability=Math.min(100,state.stability+.08*hours);
+      if(state.food>0&&state.stability>65){
+        Object.entries(state.provinces).forEach(([key,p])=>{if(state.territories[key])p.population=Math.max(0,(p.population||0)+.002*hours);});
+      }else if(state.food<=0){
+        Object.entries(state.provinces).forEach(([key,p])=>{if(state.territories[key])p.population=Math.max(0,(p.population||0)-.00002*(p.population||0)*hours);});
+      }
+      remaining-=step;
+    }
     state.lastTick=now;save();
   }
   function escapeHtml(s){
