@@ -5,15 +5,16 @@
   const catalog = {
     factory: {name:"Металлургический завод", type:"ПРОМЫШЛЕННОСТЬ", icon:"▥", className:"factory", description:"Производит металл для развития инфраструктуры.", cost:1000, metal:120, income:{metal:18}, xp:60},
     power: {name:"Электростанция", type:"ЭНЕРГЕТИКА", icon:"ϟ", className:"power", description:"Обеспечивает энергией растущие города.", cost:850, metal:80, income:{energy:30}, xp:55},
-    farm: {name:"Агрокомплекс", type:"АГРОСЕКТОР", icon:"⌂", className:"farm", description:"Поддерживает экономику и снабжение государства.", cost:700, metal:60, income:{credits:22}, xp:50},
+    farm: {name:"Агрокомплекс", type:"АГРОСЕКТОР", icon:"⌂", className:"farm", description:"Производит продовольствие для населения и снабжения городов.", cost:700, metal:60, income:{food:65}, xp:50},
     lab: {name:"Научный центр", type:"НАУКА И ТЕХНОЛОГИИ", icon:"⌬", className:"lab", description:"Генерирует научные данные для новых технологий.", cost:1200, metal:150, income:{science:8}, xp:75},
     trade: {name:"Торговый комплекс", type:"ТОРГОВЛЯ", icon:"⇄", className:"trade", description:"Развивает внутренний рынок и приносит кредиты.", cost:1500, metal:100, income:{credits:45}, xp:70}
   };
-  const initial = {nation:"Новая Республика",credits:2500,energy:850,metal:420,science:120,xp:120,buildings:{factory:0,power:0,farm:0,lab:0,trade:0},research:{production:false},lastTick:Date.now(),log:[{title:"Государство основано",detail:"Вы заняли место на карте мира.",time:"СЕЙЧАС"}],territories:{capital:true},surveyed:{}};
+  const initial = {nation:"Новая Республика",credits:2500,energy:850,metal:420,food:4500,science:120,xp:120,stability:94,taxPolicy:"normal",buildings:{factory:0,power:0,farm:0,lab:0,trade:0},research:{production:false},lastTick:Date.now(),log:[{title:"Государство основано",detail:"Вы заняли место на карте мира.",time:"СЕЙЧАС"}],territories:{capital:true},surveyed:{}};
   let state = load();
   const $ = id => document.getElementById(id);
   function freshProvinces(){
-    const out={};["north","capital","east","south","west"].forEach(k=>out[k]={buildings:{...initial.buildings}});return out;
+    const populations={north:2180,capital:12450,east:3760,south:1940,west:860};
+    const out={};Object.keys(populations).forEach(k=>out[k]={buildings:{...initial.buildings},population:populations[k],infrastructure:k==="capital"?3:1});return out;
   }
   function load(){
     try {
@@ -21,7 +22,13 @@
       if(!saved){const fresh=structuredClone(initial);fresh.provinces=freshProvinces();return fresh;}
       const merged={...initial,...saved,buildings:{...initial.buildings,...(saved.buildings||{})},research:{...initial.research,...(saved.research||{})}};
       merged.provinces={...freshProvinces(),...(saved.provinces||{})};
-      Object.keys(merged.provinces).forEach(k=>merged.provinces[k]={buildings:{...initial.buildings,...(merged.provinces[k]?.buildings||{})}});
+      Object.keys(merged.provinces).forEach(k=>{
+        const defaults=freshProvinces()[k];
+        merged.provinces[k]={...defaults,...merged.provinces[k],buildings:{...initial.buildings,...(merged.provinces[k]?.buildings||{})}};
+      });
+      merged.food=Number.isFinite(merged.food)?merged.food:4500;
+      merged.stability=Number.isFinite(merged.stability)?merged.stability:94;
+      merged.taxPolicy=merged.taxPolicy||"normal";
       if(!saved.provinces)merged.provinces.capital.buildings={...merged.buildings};
       return merged;
     } catch {const fresh=structuredClone(initial);fresh.provinces=freshProvinces();return fresh;}
@@ -67,7 +74,7 @@
     const heading=document.querySelector(".buildings-panel .panel-heading .muted");
     if(heading)heading.textContent=regionInfo[selectedRegion].name+" · "+(owned?"под вашим контролем":"нет контроля");
     $("buildingGrid").innerHTML=Object.entries(catalog).map(([key,b])=>{
-      const level=province[key]||0,cost=levelCost(key),production=Object.entries(b.income).map(([r,v])=>"+"+fmt(v*multiplier())+" "+({credits:"₡",energy:"ϟ",metal:"◆",science:"⌬"}[r])+" / час").join("");
+      const level=province[key]||0,cost=levelCost(key),production=Object.entries(b.income).map(([r,v])=>"+"+fmt(v*multiplier())+" "+({credits:"₡",energy:"ϟ",metal:"◆",science:"⌬",food:"🍞"}[r])+" / час").join("");
       const resourceOk=state.credits>=cost.credits&&state.metal>=cost.metal;
       const buttonText=level===0?"Построить":"Улучшить до ур. "+(level+1);
       const costText=level>=MAX_LEVEL?"МАКСИМАЛЬНЫЙ УРОВЕНЬ":fmt(cost.credits)+" ₡ · "+fmt(cost.metal)+" ◆";
@@ -80,7 +87,18 @@
   function render(){
     $("nationName").textContent=state.nation;
     $("credits").textContent=fmt(state.credits);$("energy").textContent=fmt(state.energy);$("metal").textContent=fmt(state.metal);$("science").textContent=fmt(state.science);$("scienceMetric").textContent=fmt(state.science);
-    const rate=hourly();$("creditsRate").textContent="+"+fmt(rate.credits)+" / час";
+    if($("food"))$("food").textContent=fmt(state.food);
+    const flow=economyFlow(),rate=hourly();
+    $("creditsRate").textContent=(rate.credits>=0?"+":"")+fmt(rate.credits)+" / час";
+    if($("populationTotal"))$("populationTotal").textContent=fmt(flow.population);
+    if($("employmentTotal"))$("employmentTotal").textContent=fmt(flow.workers);
+    if($("foodBalance"))$("foodBalance").textContent=(flow.food>=0?"+":"")+fmt(flow.food)+" / час";
+    if($("energyBalance"))$("energyBalance").textContent=(flow.energy>=0?"+":"")+fmt(flow.energy)+" / час";
+    if($("maintenanceCost"))$("maintenanceCost").textContent=fmt(flow.maintenance)+" ₡ / час";
+    if($("stabilityValue"))$("stabilityValue").textContent=fmt(state.stability)+"%";
+    if($("taxPolicyLabel"))$("taxPolicyLabel").textContent=({low:"Низкие",normal:"Стандартные",high:"Высокие"}[state.taxPolicy]||"Стандартные");
+    document.querySelectorAll("[data-tax]").forEach(b=>b.classList.toggle("active",b.dataset.tax===state.taxPolicy));
+    const stabilityNode=$("stabilityBar");if(stabilityNode)stabilityNode.style.width=Math.max(0,Math.min(100,state.stability))+"%";
     const nationLevel=Math.min(20,1+Math.floor(state.xp/500));const levelXp=state.xp%500;
     const levelNode=document.querySelector(".territory-footer > div:first-child strong");if(levelNode)levelNode.innerHTML=nationLevel+" <span>/ 20</span>";
     $("xpText").textContent=fmt(levelXp)+" / 500 XP";$("xpBar").style.width=(levelXp/5)+"%";
@@ -111,6 +129,11 @@
     const button=event.target.closest("[data-building]");
     if(button&&!button.disabled)build(button.dataset.building);
   });
+  document.querySelectorAll("[data-tax]").forEach(button=>button.addEventListener("click",()=>{
+    state.taxPolicy=button.dataset.tax;
+    addLog("Изменена налоговая политика",({low:"Низкие налоги: меньше доход, выше устойчивость.",normal:"Стандартные налоги: сбалансированный режим.",high:"Высокие налоги: больше доход, риск падения стабильности."}[state.taxPolicy]));
+    render();toast("Налоговая политика обновлена.");
+  }));
   $("researchButton").addEventListener("click",()=>{
     if(state.research.production||state.science<100||totalBuildingLevel("lab")<1){toast(totalBuildingLevel("lab")<1?"Для исследований нужен научный центр.":"Недостаточно науки.");return;}
     state.science-=100;state.research.production=true;state.xp+=100;
@@ -141,7 +164,7 @@
     selectedRegion=key;
     document.querySelectorAll(".map-regions path").forEach(p=>{p.classList.toggle("selected",p.dataset.region===key);p.classList.toggle("owned",!!state.territories[p.dataset.region]);});
     $("regionName").textContent=info.name;$("regionDescription").textContent=info.description;
-    $("regionPopulation").textContent=info.population;$("regionFeature").textContent=info.feature;
+    $("regionPopulation").textContent=state.provinces[key]?.population?fmt(state.provinces[key].population):info.population;$("regionFeature").textContent=info.feature;
     if($("provinceResources"))$("provinceResources").textContent=info.resources;
     if($("provinceInfrastructure"))$("provinceInfrastructure").textContent=info.infrastructure;
     if($("provinceBuildings"))$("provinceBuildings").textContent=Object.values(provinceBuildings(key)).reduce((a,b)=>a+b,0)+" уровней зданий";
