@@ -26,3 +26,23 @@
 .world-map[data-layer="military"] .map-city circle{fill:#df806b}
 .world-map[data-layer="political"] .map-regions path{stroke-dasharray:none}
 @media(max-width:560px){.map-toolbar{align-items:flex-start;gap:7px;flex-direction:column}.map-toolbar>span{font-size:7px}.map-layer-controls{justify-content:flex-start}.map-layer-controls button{height:23px}.world-map{padding-top:45px}}
+
+/* National economy dashboard */
+.resource-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.food-icon{background:#d9a64a1a;color:#edc878}
+.economy-panel{margin-top:17px}
+.economy-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.economy-stat{background:#0b1522;border:1px solid #26384b;border-radius:10px;padding:13px;min-width:0}
+.economy-stat small{display:block;color:#8092a8;font-size:8px;letter-spacing:1px;font-weight:700}
+.economy-stat strong{display:block;font-size:19px;margin:7px 0 4px;color:#e5edf6}
+.economy-stat span{display:block;color:#8292a7;font-size:9px;line-height:1.4}
+.stability-track{height:5px;border-radius:8px;background:#293548;overflow:hidden;margin-top:10px}
+.stability-track i{display:block;height:100%;width:94%;background:#57d6a0}
+.tax-row{display:flex;align-items:center;gap:14px;justify-content:space-between;border-top:1px solid #ffffff12;margin-top:14px;padding-top:14px}
+.tax-row b{display:block;font-size:11px}.tax-row small{display:block;color:#8796ab;font-size:9px;margin-top:4px;max-width:290px;line-height:1.4}
+.tax-controls{display:flex;gap:5px;flex-wrap:wrap}
+.tax-controls button{border:1px solid #40516a;background:#172538;color:#aab8ca;border-radius:7px;padding:8px 10px;font:600 9px Inter}
+.tax-controls button.active{border-color:#d6b66a;color:#f0ca7a;background:#d6b66a18}
+.tax-current{font-size:9px;color:#d7c18e;white-space:nowrap}
+@media(max-width:850px){.resource-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.economy-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.tax-row{align-items:flex-start;flex-direction:column}.tax-current{display:none}.tax-controls{width:100%}.tax-controls button{flex:1}}
