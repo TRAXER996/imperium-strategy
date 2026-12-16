@@ -282,14 +282,16 @@
     const regionLayer=document.querySelector(".map-regions"),labelLayer=document.querySelector(".map-labels");if(!regionLayer||!labelLayer)return;
     const x0=45,y0=55,cw=107,ch=61;
     const vertex=(c,r)=>{const edge=c===0||c===10||r===0||r===10;return [x0+c*cw+(edge?0:Math.sin(c*17.13+r*31.71)*11),y0+r*ch+(edge?0:Math.cos(c*23.37+r*13.19)*7)];};
-    let paths="",labels="";
+    let paths="",labels="",points="";
     for(let r=0;r<10;r++)for(let c=0;c<10;c++){
       const index=r*10+c,key=legacyRegionKeys[index],p1=vertex(c,r),p2=vertex(c+1,r),p3=vertex(c+1,r+1),p4=vertex(c,r+1),points=[p1,p2,p3,p4].map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" "),cx=(p1[0]+p2[0]+p3[0]+p4[0])/4,cy=(p1[1]+p2[1]+p3[1]+p4[1])/4,num=String(index+1).padStart(2,"0");
       mapGridPos[key]={row:r,col:c,x:cx,y:cy};
       paths+='<polygon data-region="'+key+'" points="'+points+'" fill="'+(index%7===0?"#73866a":index%5===0?"#617a6c":"#687f68")+'" fill-opacity=".72" stroke="#d9d2b2" stroke-width="1.7"><title>'+num+" · "+regionInfo[key].name+'</title></polygon>';
       labels+='<text x="'+cx.toFixed(1)+'" y="'+(cy+3).toFixed(1)+'" class="sector-number">'+num+'</text>';
+      points+='<g class="province-point" data-region="'+key+'" transform="translate('+cx.toFixed(1)+' '+(cy+17).toFixed(1)+')"><circle r="5.2"/><text y="2.8">+</text></g>';
     }
-    regionLayer.innerHTML=paths;labelLayer.innerHTML=labels;
+    regionLayer.innerHTML=paths;labelLayer.innerHTML=labels;const pointLayer=document.getElementById("provincePoints");if(pointLayer)pointLayer.innerHTML=points;
+    document.querySelectorAll(".province-point").forEach(point=>point.addEventListener("click",event=>{event.stopPropagation();selectRegion(point.dataset.region);}));
     document.querySelectorAll(".map-regions [data-region]").forEach(path=>path.addEventListener("click",()=>selectRegion(path.dataset.region)));
   }
   buildHundredProvinceMap();
